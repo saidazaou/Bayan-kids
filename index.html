@@ -13,7 +13,7 @@
 <title>Bayān Kids – Arabo, Ahadith e Corano</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Noto+Naskh+Arabic:wght@500;700&family=Scheherazade+New:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#FFF8EC; --card:#FFFFFF; --ink:#2B2D42; --muted:#6B7080;
@@ -26,7 +26,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakar
 body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 button{font-family:inherit;font-size:inherit;color:inherit;border:0;cursor:pointer;background:none}
 .ar{font-family:"Noto Naskh Arabic","Amiri Quran",serif;direction:rtl}
-.quran{font-family:"Amiri Quran","Noto Naskh Arabic",serif;direction:rtl}
+.quran{font-family:var(--qf,"Noto Naskh Arabic"),"Noto Naskh Arabic",serif;direction:rtl}
 header{position:sticky;top:0;z-index:20;background:var(--teal);color:#fff;
   padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;
   box-shadow:0 4px 0 var(--teal-d)}
@@ -87,6 +87,12 @@ main{max-width:860px;margin:0 auto;padding:16px}
 .ayah{margin-top:14px;text-align:center}
 .ayah .meta{color:var(--muted);font-weight:700;font-size:15px;display:flex;justify-content:space-between}
 .ayah .txt{font-size:34px;line-height:2.05;padding:10px 4px;word-spacing:4px}
+.ayah .txt.quran{font-size:var(--qs,38px);line-height:2.15;word-spacing:6px}
+.tjon .tj-g{color:#A3A8B0}.tjon .tj-m6{color:#A3001B}.tjon .tj-m45{color:#E0182D}.tjon .tj-m246{color:#F07F00}.tjon .tj-gh{color:#14A044}.tjon .tj-ik{color:#7DAA0E}.tjon .tj-iq{color:#8B3FD9}.tjon .tj-qa{color:#1E73E0}
+.tjleg{margin-top:8px;text-align:start}.tjleg summary{cursor:pointer;font-weight:700;color:var(--teal-d);text-align:center;list-style:none}
+.tjleg ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.tjleg li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.3}
+.tjleg li b.ex{font-family:var(--qf,"Noto Naskh Arabic"),serif;font-size:26px;font-weight:400;min-width:64px;text-align:center;direction:rtl}
+.tjleg li i{display:inline-block;width:16px;height:16px;border-radius:50%;flex:none}
 .ayah .txt.ar{font-size:30px;line-height:1.9}
 .ayah .w{border-radius:10px;padding:0 3px;transition:background .3s}
 .w.ok{background:#D5F5E3}.w.close{background:#FFE9C2}.w.bad{background:#FFD6DA;text-decoration:underline wavy var(--red)}
@@ -670,10 +676,69 @@ const HADITH = [
  {ar:"مَنْ لا يَشْكُرِ النَّاسَ لا يَشْكُرِ اللَّهَ", it:"Chi non ringrazia le persone non ringrazia Allah.", rawi:"Abū Hurayra", src:"Abū Dāwūd 4811, At-Tirmidhī 1954"}
 ];
 const RECITERS = {
- alafasy:{name:"Mishary Al-Afasy", ea:"Alafasy_128kbps", isl:"ar.alafasy"},
- husary:{name:"Mahmoud Al-Husary", ea:"Husary_128kbps", isl:"ar.husary"},
- minshawi:{name:"Al-Minshawi (murattal)", ea:"Minshawy_Murattal_128kbps", isl:"ar.minshawi"}
+ husary_m:{g:"learn", name:"Al-Husary · Maestro (lento)", ea:"Husary_Muallim_128kbps", isl:"ar.husary"},
+ minshawi_t:{g:"learn", name:"Al-Minshawi · Maestro con bambini", ea:"Minshawy_Teacher_128kbps", isl:"ar.minshawi"},
+ alafasy:{g:"murattal", name:"Mishary Al-Afasy", ea:"Alafasy_128kbps", isl:"ar.alafasy"},
+ husary:{g:"murattal", name:"Mahmoud Al-Husary", ea:"Husary_128kbps", isl:"ar.husary"},
+ minshawi:{g:"murattal", name:"Al-Minshawi", ea:"Minshawy_Murattal_128kbps", isl:"ar.minshawi"},
+ abdulbasit:{g:"murattal", name:"Abdul Basit", ea:"Abdul_Basit_Murattal_192kbps", isl:"ar.abdulbasitmurattal"},
+ sudais:{g:"murattal", name:"Abdurrahman As-Sudais", ea:"Abdurrahmaan_As-Sudais_192kbps", isl:"ar.abdurrahmaansudais"},
+ shuraym:{g:"murattal", name:"Saud Ash-Shuraym", ea:"Saood_ash-Shuraym_128kbps", isl:"ar.saoodshuraym"},
+ maher:{g:"murattal", name:"Maher Al-Muaiqly", ea:"MaherAlMuaiqly128kbps", isl:"ar.mahermuaiqly"},
+ ghamdi:{g:"murattal", name:"Saad Al-Ghamdi", ea:"Ghamadi_40kbps"},
+ shatri:{g:"murattal", name:"Abu Bakr Ash-Shatri", ea:"Abu_Bakr_Ash-Shaatree_128kbps", isl:"ar.shaatree"},
+ ajamy:{g:"murattal", name:"Ahmed Al-Ajamy", ea:"Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net", isl:"ar.ahmedajamy"},
+ hudhaify:{g:"murattal", name:"Ali Al-Hudhaify", ea:"Hudhaify_128kbps", isl:"ar.hudhaify"},
+ ayyoub:{g:"murattal", name:"Muhammad Ayyoub", ea:"Muhammad_Ayyoub_128kbps", isl:"ar.muhammadayyoub"},
+ jibreel:{g:"murattal", name:"Muhammad Jibreel", ea:"Muhammad_Jibreel_128kbps", isl:"ar.muhammadjibreel"},
+ basfar:{g:"murattal", name:"Abdullah Basfar", ea:"Abdullah_Basfar_192kbps", isl:"ar.abdullahbasfar"},
+ rifai:{g:"murattal", name:"Hani Ar-Rifai", ea:"Hani_Rifai_192kbps", isl:"ar.hanirifai"},
+ dussary:{g:"murattal", name:"Yasser Ad-Dussary", ea:"Yasser_Ad-Dussary_128kbps"},
+ qatami:{g:"murattal", name:"Nasser Al-Qatami", ea:"Nasser_Alqatami_128kbps"},
+ abdulbasit_mj:{g:"mujawwad", name:"Abdul Basit (mujawwad)", ea:"Abdul_Basit_Mujawwad_128kbps", isl:"ar.abdulsamad"},
+ minshawi_mj:{g:"mujawwad", name:"Al-Minshawi (mujawwad)", ea:"Minshawy_Mujawwad_192kbps", isl:"ar.minshawimujawwad"},
+ husary_mj:{g:"mujawwad", name:"Al-Husary (mujawwad)", ea:"Husary_128kbps_Mujawwad", isl:"ar.husarymujawwad"},
+ tablawi:{g:"mujawwad", name:"Muhammad At-Tablawi", ea:"Mohammad_al_Tablaway_128kbps"}
 };
+const RECGROUPS = [["learn","Per imparare (lenti)"],["murattal","Lettura normale (murattal)"],["mujawwad","Lettura melodiosa (mujawwad)"]];
+function recSelectHtml(){ return RECGROUPS.map(([g,l])=>`<optgroup label="${l}">${Object.entries(RECITERS).filter(([k,r])=>r.g===g).map(([k,r])=>`<option value="${k}">${r.name}</option>`).join("")}</optgroup>`).join(""); }
+
+/* ---- Tajwid: testo Uthmani (Tanzil) + regole colorate (cpfair/quran-tajweed) ---- */
+const TJ_CLS = ["g","g","g","","m246","m45","m45","m6","gh","gh","gh","ik","ik","iq","qa","g1","g1","g1"];
+const TJ_LEGEND = [
+  ["m6","#A3001B","Madd lungo: 6 tempi",["ٱلضَّ","آ","لِّينَ"]],
+  ["m45","#E0182D","Madd: 4-5 tempi",["جَ","آ","ءَ"]],
+  ["m246","#F07F00","Madd a fine lettura: 2, 4 o 6 tempi",["ٱلرَّحِ","ي","مْ"]],
+  ["gh","#14A044","Ghunnah: suono nel naso (2 tempi)",["إِ","نَّ",""]],
+  ["ik","#7DAA0E","Ikhfāʾ: nūn nascosta con ghunnah",["مِ","ن","كُمْ"]],
+  ["iq","#8B3FD9","Iqlāb: la nūn diventa mīm",["مِ","نۢ"," بَعْدِ"]],
+  ["qa","#1E73E0","Qalqalah: lettera che \"rimbalza\"",["أَحَ","دْ",""]],
+  ["g","#A3A8B0","Lettera che non si pronuncia",["","ٱل","شَّمْسِ"]]
+];
+const TJ = {};
+async function loadTj(n){
+  if(n in TJ) return TJ[n];
+  try{ const c=localStorage.getItem("tj"+n); if(c){ TJ[n]=JSON.parse(c); return TJ[n]; } }catch(e){}
+  try{ const r=await fetch(`tj/${n}.json`); if(!r.ok) throw 0; TJ[n]=(await r.json()).v; try{ localStorage.setItem("tj"+n, JSON.stringify(TJ[n])); }catch(e){} }
+  catch(e){ return null; }
+  return TJ[n];
+}
+function tjWords(d){
+  if(!d) return null;
+  const t=d[0], a=d[1], cls=new Array(t.length).fill("");
+  for(let k=0;k<a.length;k+=3){ let c=TJ_CLS[a[k+2]]; if(!c) continue; let st=a[k], en=a[k+1]; if(c==="g1"){ c="g"; en=st+1; } for(let i=st;i<en&&i<t.length;i++) cls[i]=c; }
+  const words=[]; let cur="", run="", rc="";
+  const flush=()=>{ if(run){ cur += rc?`<span class="tj-${rc}">${esc(run)}</span>`:esc(run); run=""; } };
+  for(let i=0;i<=t.length;i++){
+    const ch=t[i];
+    if(i===t.length || /\s/.test(ch)){ flush(); if(cur) words.push(cur); cur=""; rc=""; continue; }
+    if(cls[i]!==rc){ flush(); rc=cls[i]; } run+=ch;
+  }
+  return words;
+}
+function tjLegendHtml(){ return `<details class="tjleg"><summary>🎨 Cosa vogliono dire i colori?</summary><ul>${TJ_LEGEND.map(([c,col,txt,ex])=>`<li><i style="background:${col}"></i><span style="flex:1">${txt}</span><b class="ex tjon">${esc(ex[0])}<span class="tj-${c}">${esc(ex[1])}</span>${esc(ex[2])}</b></li>`).join("")}</ul></details>`; }
+const QFONTS = {semplice:{name:"Semplice (bambini)", f:'"Noto Naskh Arabic"'}, chiaro:{name:"Chiaro e grande", f:'"Scheherazade New"'}, mushaf:{name:"Come il Mushaf", f:'"Amiri Quran"'}};
+function applyQFont(){ const st=S.set, f=QFONTS[st.qfont]||QFONTS.semplice; document.documentElement.style.setProperty("--qf", f.f); document.documentElement.style.setProperty("--qs", (st.qsize||38)+"px"); }
 // soglia di punteggio + quante parole sbagliate/mancanti si tollerano (ogni N parole)
 const SEVERITY = {facile:{min:.6, per:5}, normale:{min:.78, per:10}, rigoroso:{min:.9, per:0}};
 
@@ -691,12 +756,13 @@ async function loadSura(n){
 
 /* ================= STATO ================= */
 const Store = (()=>{
-  const def = {stars:0, ayat:{}, hadith:{}, letters:{}, set:{reps:3, mode:"mic", sev:"facile", rec:"alafasy", slow:false, auto:true, voice:true, basmala:true, translit:true, record:true, coach:true, recConflict:false, myVoice:true}, name:""};
+  const def = {stars:0, ayat:{}, hadith:{}, letters:{}, set:{reps:3, mode:"mic", sev:"facile", rec:"alafasy", slow:false, auto:true, voice:true, basmala:true, translit:true, tajweed:true, qfont:"semplice", qsize:38, record:true, coach:true, recConflict:false, myVoice:true}, name:""};
   let d = def;
   try{ const j = JSON.parse(localStorage.getItem("bayanKids")||"null"); if(j){ d = Object.assign({}, def, j); d.set = Object.assign({}, def.set, j.set||{}); } }catch(e){}
   return { d, save(){ try{ localStorage.setItem("bayanKids", JSON.stringify(d)); }catch(e){} } };
 })();
 const S = Store.d;
+applyQFont();
 function addStars(n){
   S.stars += n; Store.save();
   const el = document.getElementById("stars"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
@@ -786,8 +852,10 @@ const Player = {
 };
 function ayahUrls(sura, ayah, globalN){
   const r = RECITERS[S.set.rec] || RECITERS.alafasy;
-  return [`https://everyayah.com/data/${r.ea}/${pad3(sura)}${pad3(ayah)}.mp3`,
-          `https://cdn.islamic.network/quran/audio/128/${r.isl}/${globalN}.mp3`];
+  const f = `${pad3(sura)}${pad3(ayah)}.mp3`;
+  const u = [`https://everyayah.com/data/${r.ea}/${f}`, `https://mirrors.quranicaudio.com/everyayah/${r.ea}/${f}`];
+  if(r.isl) u.push(`https://cdn.islamic.network/quran/audio/128/${r.isl}/${globalN}.mp3`);
+  return u;
 }
 
 /* ================= RICONOSCIMENTO VOCALE ================= */
@@ -951,6 +1019,7 @@ class Lesson {
       <div class="ayah">
         <div class="meta"><span data-meta></span><span data-rep></span></div>
         <div class="txt ${o.kind==="quran"?"quran":"ar"}" data-txt></div>
+        ${o.kind==="quran"?`<div data-tjleg></div>`:""}
         <div class="tr" data-tr></div>
         <div class="it" data-it></div>
       </div>
@@ -974,7 +1043,10 @@ class Lesson {
           <div class="chips" data-mode><button class="chip" data-v="mic">🎤 Ascolta e ripeti</button><button class="chip" data-v="listen">👂 Solo ascolto</button><button class="chip" data-v="parent">👨‍👧 Giudica il genitore</button></div></div>
         <div class="set-row"><label>Severità del controllo</label>
           <div class="chips" data-sev><button class="chip" data-v="facile">Facile</button><button class="chip" data-v="normale">Normale</button><button class="chip" data-v="rigoroso">Rigoroso</button></div></div>
-        ${o.kind==="quran"?`<div class="set-row"><label>Recitatore</label><select data-recsel>${Object.entries(RECITERS).map(([k,r])=>`<option value="${k}">${r.name}</option>`).join("")}</select></div>`:""}
+        ${o.kind==="quran"?`<div class="set-row"><label>Recitatore (${Object.keys(RECITERS).length} da scegliere)</label><div style="display:flex;gap:8px;align-items:center"><select data-recsel style="flex:1">${recSelectHtml()}</select><button class="btn sec sq" data-rectry aria-label="Prova il recitatore">🔊</button></div></div>
+        <div class="set-row"><label>Carattere del Corano</label><div class="chips" data-qfont>${Object.entries(QFONTS).map(([k,f])=>`<button class="chip" data-v="${k}">${f.name}</button>`).join("")}</div></div>
+        <div class="set-row"><label>Grandezza delle lettere</label><div class="chips" data-qsize>${[[32,"A"],[38,"A+"],[46,"A++"],[54,"A+++"]].map(([n,l])=>`<button class="chip" data-n="${n}">${l}</button>`).join("")}</div></div>
+        <label class="switch">🎨 Colori del tajwīd (aḥkām) <input type="checkbox" data-sw="tajweed"></label>`:""}
         <label class="switch">🐢 Lento <input type="checkbox" data-sw="slow"></label>
         <label class="switch">⏭ Passa da solo alla successiva <input type="checkbox" data-sw="auto"></label>
         <label class="switch">🗣️ Voce di Bayan (frasi in italiano) <input type="checkbox" data-sw="voice"></label>
@@ -999,7 +1071,10 @@ class Lesson {
     q("[data-reps]").onclick = e => { const n=e.target.dataset.n; if(n){ st.reps=+n; Store.save(); this.syncSet(); this.renderDots(0); } };
     q("[data-mode]").onclick = e => { const v=e.target.dataset.v; if(v){ st.mode=v; this.manual=false; Store.save(); this.syncSet(); } };
     q("[data-sev]").onclick = e => { const v=e.target.dataset.v; if(v){ st.sev=v; Store.save(); this.syncSet(); } };
-    const rs=q("[data-recsel]"); if(rs) rs.onchange = () => { st.rec=rs.value; Store.save(); };
+    const rs=q("[data-recsel]"); if(rs) rs.onchange = async () => { st.rec=rs.value; Store.save(); this.stop(); this.mood("talk"); await this.o.play(this.i, this.rate()); this.mood(""); };
+    const rt=q("[data-rectry]"); if(rt) rt.onclick = async () => { Player.unlock(); this.stop(); this.mood("talk"); const r=await this.o.play(this.i, this.rate()); this.mood(""); if(r==="error") this.warn("Questo recitatore non risponde adesso 📶 Provane un altro."); else this.warn(""); };
+    const qf=q("[data-qfont]"); if(qf) qf.onclick = e => { const v=e.target.closest("[data-v]"); if(v){ st.qfont=v.dataset.v; Store.save(); applyQFont(); this.syncSet(); } };
+    const qz=q("[data-qsize]"); if(qz) qz.onclick = e => { const v=e.target.closest("[data-n]"); if(v){ st.qsize=+v.dataset.n; Store.save(); applyQFont(); this.syncSet(); } };
     this.root.querySelectorAll("[data-sw]").forEach(cb => cb.onchange = () => { st[cb.dataset.sw]=cb.checked; Store.save(); this.show(); });
     q("[data-playmine]").onclick = () => { if(Mic.url){ this.stop(); Player.play([Mic.url]); } };
     this.syncSet();
@@ -1010,7 +1085,9 @@ class Lesson {
     q("[data-reps]").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", +c.dataset.n===st.reps));
     q("[data-mode]").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", c.dataset.v===st.mode));
     q("[data-sev]").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", c.dataset.v===st.sev));
-    const rs=q("[data-recsel]"); if(rs) rs.value=st.rec;
+    const rs=q("[data-recsel]"); if(rs) rs.value = RECITERS[st.rec] ? st.rec : "alafasy";
+    const qf=q("[data-qfont]"); if(qf) qf.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", c.dataset.v===(st.qfont||"semplice")));
+    const qz=q("[data-qsize]"); if(qz) qz.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", +c.dataset.n===(st.qsize||38)));
     this.root.querySelectorAll("[data-sw]").forEach(cb => cb.checked = !!st[cb.dataset.sw]);
   }
   rate(){ return this.set.slow ? .8 : 1; }
@@ -1022,7 +1099,10 @@ class Lesson {
     const it=this.o.items[this.i];
     this.el.meta.textContent = this.o.metaText(this.i);
     const words = it.ar.split(/\s+/).filter(Boolean);
-    this.el.txt.innerHTML = words.map((w,k)=>`<span class="w ${labels?labels[k]||"":""}">${esc(w)}</span>`).join(" ");
+    let tw = this.o.kind==="quran" && it.tj ? tjWords(it.tj) : null; if(tw && tw.length!==words.length) tw=null;
+    this.el.txt.innerHTML = words.map((w,k)=>`<span class="w ${labels?labels[k]||"":""}">${tw?tw[k]:esc(w)}</span>`).join(" ");
+    this.el.txt.classList.toggle("tjon", !!(tw && this.set.tajweed));
+    const lg=$("[data-tjleg]",this.root); if(lg){ const want = !!(tw && this.set.tajweed); if(want && !lg.firstChild) lg.innerHTML=tjLegendHtml(); if(!want) lg.innerHTML=""; }
     this.el.tr.textContent = (this.o.kind!=="quran" || this.set.translit) ? (it.tr||"") : "";
     this.el.it.textContent = it.it || "";
     if(!labels) this.el.heard.innerHTML="";
@@ -3032,7 +3112,7 @@ const FQSound = {
     let t=c.currentTime; notes.forEach(([f,d,type])=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type||"sine"; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02); t+=d*.85; }); }catch(e){} },
   ok(){ this.beep([[660,.14],[880,.14],[1175,.28]]); }, ko(){ this.beep([[220,.25,"square"],[165,.4,"square"]]); }, tick(){ this.beep([[1000,.05,"triangle"]]); }
 };
-const APP_VERSION = "6.0";
+const APP_VERSION = "6.1";
 function FQS(){ S.set.fq = Object.assign({sound:true, music:false, think:true, n:20, timer:"auto", read:"auto", exclude:[], pin:null}, S.set.fq||{}); return S.set.fq; }
 FQ.custom = null; FQ.unlocked = false;
 FQ.loadCustom = async function(force){ if(this.custom && !force) return; const list = await this.all("fq_questions"); this.custom = {}; list.forEach(q=>{ this.custom[q.id]=q; }); this._merged=null; };
@@ -3955,7 +4035,8 @@ const Views = {
       selA.innerHTML = selZ.innerHTML = Array.from({length:n},(_,k)=>`<option value="${k+1}">${k+1}</option>`).join(""); selA.value=st.from; selZ.value=st.to; showTxt(); };
     const showTxt = async () => { $("#stTxt").innerHTML="⏳"; const x=await loadSura(st.sura);
       if(!x){ $("#stTxt").innerHTML="<span>Serve internet per caricare il testo 📶</span>"; return; } let h = (x.n!==1 && x.n!==9 && st.from===1) ? `<div style="font-size:22px;color:var(--teal-d)">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>` : "";
-      h += x.v.slice(st.from-1, st.to).map((v,k)=>`${esc(v[0])} <span style="color:var(--teal);font-size:20px">﴿${(st.from+k).toLocaleString("ar-EG")}﴾</span>`).join(" "); $("#stTxt").innerHTML=h; Store.save(); };
+      const tj = await loadTj(st.sura); $("#stTxt").classList.toggle("tjon", !!(tj && S.set.tajweed));
+      h += x.v.slice(st.from-1, st.to).map((v,k)=>{ const tw=tj?tjWords(tj[st.from-1+k]):null; return `${tw&&tw.length===v[0].split(/\s+/).filter(Boolean).length?tw.join(" "):esc(v[0])}`; }).map((t,k)=>`${t} <span style="color:var(--teal);font-size:20px">﴿${(st.from+k).toLocaleString("ar-EG")}﴾</span>`).join(" "); $("#stTxt").innerHTML=h; Store.save(); };
     selS.value=st.sura; fillAyat();
     selS.onchange=()=>{ st.sura=+selS.value; st.from=1; st.to=sura().c; fillAyat(); };
     selA.onchange=()=>{ st.from=+selA.value; if(st.to<st.from) st.to=st.from; selZ.value=st.to; showTxt(); };
@@ -4039,12 +4120,13 @@ const Views = {
     setHeader(`${s.tr} · ${s.name}`, true);
     app.innerHTML = `<div class="card center">⏳ Carico la sura…</div>`;
     const ok = await loadSura(n);
+    const tj = ok ? await loadTj(n) : null;
     if(location.hash !== "#sura-"+n) return;
     if(!ok){ app.innerHTML = `<div class="note err">Non riesco a caricare il testo della sura. Controlla internet 📶 e riprova.</div>`; return; }
     app.innerHTML = `<div id="les"></div>`;
     S.ayat[n] = S.ayat[n] || {};
     currentLesson = new Lesson($("#les"), {
-      kind:"quran", items: s.v.map(v=>({ar:v[0], tr:v[1]})),
+      kind:"quran", items: s.v.map((v,i)=>({ar:v[0], tr:v[1], tj:tj&&tj[i]||null})),
       metaText:i=>`Ayah ${i+1} di ${s.v.length}`,
       play:(i,rate)=>Player.play(ayahUrls(n, i+1, s.start+i+1), rate),
       playWord:(i,k,rate)=>Player.play([`https://audio.qurancdn.com/wbw/${pad3(n)}_${pad3(i+1)}_${pad3(k+1)}.mp3`], Math.min(1,rate)),

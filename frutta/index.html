@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Taglia la frutta</title>
+<meta name="claude:search" content="Gioco per bambini in cui la frutta salta dal basso e si taglia a metà muovendo le mani davanti alla fotocamera del telefono, oppure strisciando il dito. Partita da 60 secondi con punteggio, combo, bombe da evitare e record. Sfondo di legno scuro con frutta colorata e schizzi di succo, nel genere dei giochi di taglio frutta.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--wood:#5a3420;--ink:#fff;--sun:#ffd23f;--red:#ff3b4e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--wood);font:16px/1.4 Fredoka,system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-weight:700;font-size:28px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#hud span{background:rgba(0,0,0,.35);border-radius:999px;padding:4px 16px}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:repeating-linear-gradient(90deg,#6b3e25 0 70px,#5a3420 70px 74px,#64391f 74px 150px,#4e2c1a 150px 154px)}
+.panel[hidden]{display:none}
+.card{width:min(420px,100%);text-align:center}
+.card h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0 0 10px;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.card p{margin:0 0 22px;font-size:17px;font-weight:500}
+.card button{display:block;width:100%;min-height:56px;margin:0 0 12px;border:0;border-radius:18px;font:700 20px Fredoka,system-ui,sans-serif;color:#3a1d0d;background:var(--sun);box-shadow:0 5px 0 #c99a00;cursor:pointer}
+.card button.alt{background:#fff;box-shadow:0 5px 0 #c9b6a8}
+.card button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.card button:active{transform:translateY(3px);box-shadow:none}
+.big{font-size:72px;font-weight:700;line-height:1;margin:6px 0}
+#msg{min-height:22px;font-size:15px;color:#ffe9a8}
+.art{width:200px;height:150px;margin:0 auto 4px;display:block}
+.card a{color:#ffe9a8}
+</style>
+<canvas id="c"></canvas>
+<div id="hud" hidden><span id="sc">0</span><span id="tm">60</span></div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <svg class="art" viewBox="0 0 200 150" aria-hidden="true">
+      <g transform="rotate(-18 70 80)"><path d="M30 80 a40 40 0 0 1 80 0z" fill="#2e9e45"/><path d="M36 80 a34 34 0 0 1 68 0z" fill="#ff4b5c"/><circle cx="58" cy="70" r="3" fill="#222"/><circle cx="76" cy="62" r="3" fill="#222"/><circle cx="88" cy="72" r="3" fill="#222"/></g>
+      <g transform="rotate(14 140 100)"><path d="M108 100 a32 32 0 0 0 64 0z" fill="#ff9d1c"/><path d="M114 100 a26 26 0 0 0 52 0z" fill="#ffc35a"/></g>
+      <path d="M20 135 L185 20" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+      <circle cx="40" cy="128" r="5" fill="#ff4b5c"/><circle cx="160" cy="40" r="4" fill="#ff9d1c"/>
+    </svg>
+    <h1>Taglia la frutta</h1>
+    <p>La frutta salta in aria: tagliala con un colpo veloce della mano. Più frutti in un colpo = combo! Attento alle bombe.</p>
+    <button id="bCam">Gioca con la fotocamera</button>
+    <button id="bTouch" class="alt">Gioca con il dito</button>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div class="panel" id="end" hidden>
+  <div class="card">
+    <h1>Tempo scaduto!</h1>
+    <div class="big" id="fin">0</div>
+    <p id="rec">punti</p>
+    <button id="bAgain">Gioca ancora</button>
+    <button id="bMenu" class="alt">Menu</button>
+    <p><a href="../palloncini/">Prova anche Scoppia i palloncini</a></p>
+  </div>
+</div>
+
+<video id="v" playsinline muted hidden></video>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d'),video=$('v');
+const mc=document.createElement('canvas'),mx=mc.getContext('2d',{willReadFrequently:true});
+let W=0,H=0,dpr=1,MW=64,MH=48,prev=null,mask=null,frames=0;
+let mode='touch',stream=null,running=false,score=0,left=60,t0=0,last=0,spawnT=0,shake=0;
+let items=[],halves=[],drops=[],stains=[],texts=[],trail=[],pointer=null,lastP=null,audio=null;
+const FRUITS=[
+ {n:'anguria',skin:'#2e9e45',stripe:'#1d6e2f',flesh:'#ff4b5c',rim:'#e9f7d8',seed:'#222',s:1.25},
+ {n:'arancia',skin:'#ff8c12',flesh:'#ffb347',rim:'#fff1d6',s:.95},
+ {n:'mela',skin:'#e0242f',flesh:'#fff3d1',rim:'#fffbe9',seed:'#6b3b10',s:.95},
+ {n:'limone',skin:'#ffe135',flesh:'#fff27a',rim:'#fffbe0',s:.85},
+ {n:'kiwi',skin:'#8a5a2b',flesh:'#7fcf3a',rim:'#e9f5c8',seed:'#111',s:.85},
+ {n:'cocco',skin:'#6b4423',flesh:'#fffdf5',rim:'#6b4423',s:1}
+];
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  MH=Math.max(24,Math.round(64*H/W));mc.width=MW;mc.height=MH;prev=null;
+}
+addEventListener('resize',resize);resize();
+
+function initAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}}
+function swish(){
+  if(!audio)return;
+  try{const n=audio.sampleRate*.15,b=audio.createBuffer(1,n,audio.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const s=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+  s.buffer=b;f.type='bandpass';f.frequency.value=2500;g.gain.value=.5;s.connect(f).connect(g).connect(audio.destination);s.start();}catch(e){}
+}
+function tone(fr,d,type){
+  if(!audio)return;
+  try{const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(fr,audio.currentTime);
+  o.frequency.exponentialRampToValueAtTime(Math.max(40,fr*.4),audio.currentTime+d);
+  g.gain.setValueAtTime(.25,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+  o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);}catch(e){}
+}
+
+function drawCover(c,w,h){
+  const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return false;
+  const a=w/h;let sx=0,sy=0,sw=vw,sh=vh;
+  if(vw/vh>a){sw=vh*a;sx=(vw-sw)/2}else{sh=vw/a;sy=(vh-sh)/2}
+  c.save();c.translate(w,0);c.scale(-1,1);c.drawImage(video,sx,sy,sw,sh,0,0,w,h);c.restore();return true;
+}
+
+function readMotion(){
+  if(!drawCover(mx,MW,MH))return;
+  const d=mx.getImageData(0,0,MW,MH).data,n=MW*MH,g=new Uint8Array(n);
+  for(let i=0;i<n;i++)g[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;
+  if(!mask||mask.length!==n)mask=new Uint8Array(n);
+  let cnt=0,sx=0,sy=0;
+  if(prev&&prev.length===n&&frames>8){
+    for(let i=0;i<n;i++){const m=Math.abs(g[i]-prev[i])>30?1:0;mask[i]=m;if(m){cnt++;sx+=i%MW;sy+=(i/MW)|0}}
+  }else mask.fill(0);
+  prev=g;frames++;
+  // blade trail follows the centre of the movement
+  if(cnt>n*.01&&cnt<n*.5)trail.push({x:(sx/cnt+.5)*W/MW,y:(sy/cnt+.5)*H/MH,t:performance.now()});
+}
+
+function motionAt(x,y,r){
+  if(!mask)return 0;
+  const sx=MW/W,sy=MH/H,cx=x*sx,cy=y*sy,rx=Math.max(1.5,r*sx),ry=Math.max(1.5,r*sy);
+  let hit=0,tot=0;
+  for(let j=Math.floor(cy-ry);j<=cy+ry;j++){if(j<0||j>=MH)continue;
+    for(let i=Math.floor(cx-rx);i<=cx+rx;i++){if(i<0||i>=MW)continue;
+      const dx=(i-cx)/rx,dy=(j-cy)/ry;if(dx*dx+dy*dy>1)continue;tot++;hit+=mask[j*MW+i];}}
+  return tot?hit/tot:0;
+}
+
+function segDist(px,py,a,b){
+  const vx=b.x-a.x,vy=b.y-a.y,l=vx*vx+vy*vy||1;let t=((px-a.x)*vx+(py-a.y)*vy)/l;t=Math.max(0,Math.min(1,t));
+  const dx=a.x+vx*t-px,dy=a.y+vy*t-py;return Math.sqrt(dx*dx+dy*dy);
+}
+
+const G=()=>H*1.15;
+function spawn(){
+  const el=60-left,n=1+(Math.random()<Math.min(.6,el/60)?1+(Math.random()*2|0):0);
+  for(let k=0;k<n;k++){
+    const bomb=el>6&&Math.random()<.13;
+    const f=FRUITS[Math.random()*FRUITS.length|0],base=Math.max(30,Math.min(W,H)*.075);
+    const r=bomb?base*.9:base*f.s,x=W*(.15+Math.random()*.7);
+    const peak=H*(.18+Math.random()*.3),vy=-Math.sqrt(2*G()*(H+r-peak));
+    const vx=(W/2-x)*(.25+Math.random()*.35)+(Math.random()-.5)*60;
+    items.push({x,y:H+r,vx,vy,r,f,bomb,rot:Math.random()*6,vr:(Math.random()-.5)*4});
+  }
+}
+
+let combo=0,comboT=0,comboX=0,comboY=0;
+function slice(o,ang){
+  o.dead=true;
+  if(o.bomb){
+    score=Math.max(0,score-5);shake=.4;tone(110,.5,'sawtooth');
+    if(navigator.vibrate)try{navigator.vibrate([60,40,60])}catch(e){}
+    for(let i=0;i<24;i++){const a=Math.random()*6.28,s=100+Math.random()*350;drops.push({x:o.x,y:o.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,col:i%2?'#ff7a1a':'#555',r:6})}
+    texts.push({x:o.x,y:o.y,t:'-5',life:1,col:'#ff3b4e'});
+  }else{
+    score++;swish();
+    if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}
+    const a=ang??Math.random()*Math.PI;
+    for(const s of [-1,1])halves.push({x:o.x,y:o.y,vx:o.vx+Math.cos(a+Math.PI/2)*s*120,vy:o.vy*.3-80,rot:a,vr:s*3,r:o.r,f:o.f,side:s});
+    for(let i=0;i<14;i++){const b=Math.random()*6.28,s=60+Math.random()*260;drops.push({x:o.x,y:o.y,vx:Math.cos(b)*s,vy:Math.sin(b)*s,life:.6,col:o.f.flesh,r:3+Math.random()*4})}
+    stains.push({x:o.x,y:o.y,r:o.r*1.3,col:o.f.flesh,life:2.5});
+    combo++;comboT=.25;comboX=o.x;comboY=o.y;
+    texts.push({x:o.x,y:o.y,t:'+1',life:.7,col:'#fff'});
+  }
+  $('sc').textContent=score;
+}
+
+function drawFruit(o){
+  const f=o.f;ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);
+  if(o.bomb){
+    ctx.fillStyle='#222';ctx.beginPath();ctx.arc(0,0,o.r,0,6.29);ctx.fill();
+    ctx.fillStyle='#444';ctx.fillRect(-o.r*.22,-o.r*1.2,o.r*.44,o.r*.35);
+    ctx.strokeStyle='#c9a46b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-o.r*1.2);ctx.quadraticCurveTo(o.r*.4,-o.r*1.6,o.r*.2,-o.r*1.8);ctx.stroke();
+    ctx.fillStyle=Math.random()<.5?'#ffd23f':'#ff7a1a';ctx.beginPath();ctx.arc(o.r*.2,-o.r*1.8,5+Math.random()*3,0,6.29);ctx.fill();
+    ctx.strokeStyle='#ff3b4e';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-o.r*.35,-o.r*.35);ctx.lineTo(o.r*.35,o.r*.35);ctx.moveTo(o.r*.35,-o.r*.35);ctx.lineTo(-o.r*.35,o.r*.35);ctx.stroke();
+    ctx.restore();return;
+  }
+  ctx.fillStyle=f.skin;ctx.beginPath();
+  if(f.n==='limone')ctx.ellipse(0,0,o.r*1.15,o.r*.85,0,0,6.29);else if(f.n==='anguria')ctx.ellipse(0,0,o.r*1.15,o.r,0,0,6.29);else ctx.arc(0,0,o.r,0,6.29);
+  ctx.fill();
+  if(f.stripe){ctx.save();ctx.clip();ctx.strokeStyle=f.stripe;ctx.lineWidth=o.r*.18;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.ellipse(0,0,Math.abs(i)*o.r*.3+2,o.r*1.1,0,0,6.29);ctx.stroke()}ctx.restore()}
+  if(f.n==='mela'){ctx.strokeStyle='#5a3416';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,-o.r*.9);ctx.lineTo(3,-o.r*1.3);ctx.stroke();ctx.fillStyle='#3cb043';ctx.beginPath();ctx.ellipse(o.r*.3,-o.r*1.15,o.r*.25,o.r*.12,-.5,0,6.29);ctx.fill()}
+  if(f.n==='arancia'){ctx.fillStyle='rgba(0,0,0,.12)';for(let i=0;i<8;i++){ctx.beginPath();ctx.arc(Math.cos(i*.8)*o.r*.55,Math.sin(i*1.7)*o.r*.55,2,0,6.29);ctx.fill()}}
+  if(f.n==='cocco'){ctx.fillStyle='#3d2614';for(const [a,b] of [[-.25,-.2],[.2,-.25],[0,.1]]){ctx.beginPath();ctx.arc(a*o.r,b*o.r,o.r*.1,0,6.29);ctx.fill()}}
+  ctx.fillStyle='rgba(255,255,255,.3)';ctx.beginPath();ctx.ellipse(-o.r*.35,-o.r*.4,o.r*.2,o.r*.3,-.5,0,6.29);ctx.fill();
+  ctx.restore();
+}
+
+function drawHalf(h){
+  const f=h.f;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.rot);
+  const r=h.r,a0=h.side>0?0:Math.PI;
+  ctx.fillStyle=f.skin;ctx.beginPath();ctx.arc(0,0,r,a0,a0+Math.PI);ctx.closePath();ctx.fill();
+  ctx.fillStyle=f.rim;ctx.beginPath();ctx.arc(0,0,r*.9,a0,a0+Math.PI);ctx.closePath();ctx.fill();
+  ctx.fillStyle=f.flesh;ctx.beginPath();ctx.arc(0,0,r*.8,a0,a0+Math.PI);ctx.closePath();ctx.fill();
+  if(f.seed){ctx.fillStyle=f.seed;for(let i=1;i<6;i++){const a=a0+i*Math.PI/6;ctx.beginPath();ctx.arc(Math.cos(a)*r*.45,Math.sin(a)*r*.45,2.5,0,6.29);ctx.fill()}}
+  ctx.restore();
+}
+
+function background(){
+  if(mode==='cam'&&drawCover(ctx,W,H)){ctx.fillStyle='rgba(60,30,15,.45)';ctx.fillRect(0,0,W,H)}
+  else{
+    const pw=Math.max(80,W/5);
+    for(let x=0,i=0;x<W;x+=pw,i++){ctx.fillStyle=i%2?'#64391f':'#6b3e25';ctx.fillRect(x,0,pw,H);ctx.fillStyle='#4a2917';ctx.fillRect(x+pw-4,0,4,H)}
+  }
+  for(const s of stains){ctx.globalAlpha=Math.min(.35,s.life/2.5*.35);ctx.fillStyle=s.col;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.29);ctx.fill()}
+  ctx.globalAlpha=1;
+}
+
+function drawTrail(now){
+  trail=trail.filter(p=>now-p.t<180);
+  if(trail.length<2)return;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i],k=i/trail.length;
+    ctx.strokeStyle=`rgba(255,255,255,${.25+.7*k})`;ctx.lineWidth=2+10*k;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}
+}
+
+function loop(now){
+  if(!running)return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(mode==='cam')readMotion();
+  left=Math.max(0,60-(now-t0)/1000);$('tm').textContent=Math.ceil(left);
+  spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.7,1.6-(60-left)/60)}
+  const g=G();
+  // touch blade segment
+  let seg=null;
+  if(pointer){trail.push({x:pointer.x,y:pointer.y,t:now});if(lastP){const sp=Math.hypot(pointer.x-lastP.x,pointer.y-lastP.y);if(sp>4)seg=[lastP,pointer]}lastP={...pointer}}else lastP=null;
+  for(const o of items){
+    o.vy+=g*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.rot+=o.vr*dt;
+    const vis=o.y<H-o.r*.3;
+    if(vis&&mode==='cam'&&motionAt(o.x,o.y,o.r)>.22)slice(o,null);
+    if(!o.dead&&seg&&segDist(o.x,o.y,seg[0],seg[1])<o.r)slice(o,Math.atan2(seg[1].y-seg[0].y,seg[1].x-seg[0].x));
+    if(o.vy>0&&o.y>H+o.r*2)o.dead=true;
+  }
+  items=items.filter(o=>!o.dead);
+  comboT-=dt;if(comboT<=0&&combo>0){if(combo>=3){score+=combo;$('sc').textContent=score;texts.push({x:comboX,y:comboY-40,t:'Combo x'+combo+'!',life:1.2,col:'#ffd23f',big:1});tone(880,.3,'sine')}combo=0}
+  if(shake>0)shake-=dt;
+  ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*16,(Math.random()-.5)*16);
+  background();
+  for(const h of halves){h.vy+=g*dt;h.x+=h.vx*dt;h.y+=h.vy*dt;h.rot+=h.vr*dt;drawHalf(h)}
+  halves=halves.filter(h=>h.y<H+h.r*2);
+  for(const o of items)drawFruit(o);
+  for(const p of drops){p.vy+=g*.6*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/.6);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);ctx.fill()}
+  ctx.globalAlpha=1;drops=drops.filter(p=>p.life>0);
+  for(const s of stains)s.life-=dt;stains=stains.filter(s=>s.life>0);
+  drawTrail(now);
+  ctx.textAlign='center';
+  for(const t of texts){t.y-=50*dt;t.life-=dt;ctx.globalAlpha=Math.max(0,Math.min(1,t.life/.6));
+    ctx.font=`700 ${t.big?40:30}px Fredoka,system-ui,sans-serif`;ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.fillStyle=t.col;ctx.strokeText(t.t,t.x,t.y);ctx.fillText(t.t,t.x,t.y)}
+  ctx.globalAlpha=1;texts=texts.filter(t=>t.life>0);
+  ctx.restore();
+  if(left<=0)return finish();
+  requestAnimationFrame(loop);
+}
+
+function begin(){
+  score=0;items=[];halves=[];drops=[];stains=[];texts=[];trail=[];prev=null;frames=0;spawnT=.5;combo=0;
+  $('sc').textContent='0';$('start').hidden=true;$('end').hidden=true;$('hud').hidden=false;
+  running=true;t0=last=performance.now();requestAnimationFrame(loop);
+}
+
+function finish(){
+  running=false;tone(520,.4,'sine');
+  let best=0;try{best=+localStorage.getItem('frutta-record')||0;if(score>best)localStorage.setItem('frutta-record',score)}catch(e){}
+  $('fin').textContent=score;$('rec').textContent=score>best?'Nuovo record!':'punti · record: '+best;
+  $('hud').hidden=true;$('end').hidden=false;
+}
+
+async function startCam(){
+  initAudio();$('msg').textContent='Sto aprendo la fotocamera…';
+  try{
+    if(!stream){
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no');
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+      video.srcObject=stream;await video.play();
+    }
+    mode='cam';$('msg').textContent='';begin();
+  }catch(e){
+    $('msg').textContent='Fotocamera non disponibile: tocca il lucchetto accanto all\'indirizzo, consenti la fotocamera e ricarica. Intanto puoi giocare con il dito.';
+  }
+}
+
+$('bCam').addEventListener('click',startCam);
+$('bTouch').addEventListener('click',()=>{initAudio();mode='touch';begin()});
+$('bAgain').addEventListener('click',()=>mode==='cam'?startCam():begin());
+$('bMenu').addEventListener('click',()=>{$('end').hidden=true;$('start').hidden=false});
+
+const setP=e=>{pointer={x:e.clientX,y:e.clientY}};
+cv.addEventListener('pointerdown',setP);cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')setP(e)});
+addEventListener('pointerup',()=>pointer=null);addEventListener('pointercancel',()=>pointer=null);
+}
+</script>
+</body>
+</html>

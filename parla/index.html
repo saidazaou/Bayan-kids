@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Miciù ripete</title>
+<meta name="claude:search" content="Gioco per bambini con un gatto arancione originale che ascolta dal microfono e ripete quello che dici con voce buffa, muovendo la bocca. Modalità Me virtuale: si scatta una foto del viso con la fotocamera e la propria faccia parla con la voce registrata, con la mandibola che si muove. Stanza calda gialla e arancione, simile alle app di animali parlanti.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--wall:#ffcf7a;--floor:#d98b4f;--ink:#2b1a0f;--teal:#0f8b8d;--card:#fff7e8}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--wall);font:16px/1.4 Fredoka,system-ui,sans-serif;color:var(--ink);user-select:none}
+body{display:flex;flex-direction:column;height:100dvh}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top)) 16px 4px}
+header h1{margin:0;font-size:30px;line-height:1.05}
+header a{color:var(--ink);font-size:15px}
+</style>
+<header><h1 id="ttl">Miciù ripete</h1><a href="../frutta/">Altri giochi</a></header>
+
+<style>
+#stage{position:relative;flex:1;min-height:0}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+#bubble{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#fff;border-radius:18px;padding:8px 16px;font-weight:700;font-size:18px;white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.12);pointer-events:none}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+#cam{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(43,26,15,.85);color:#fff;padding:16px;text-align:center}
+#cam[hidden]{display:none}
+#box{position:relative;width:min(62vw,260px);aspect-ratio:.79;border-radius:50%;overflow:hidden;border:5px dashed #fff;background:#000}
+#line{position:absolute;left:18%;right:18%;top:70%;border-top:3px dashed #ffd23f}
+#box video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#cam p{margin:0;font-size:17px}
+#cam .row{display:flex;gap:10px}
+</style>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <div id="bubble">Tocca il microfono!</div>
+  <div id="cam" hidden>
+    <p>Metti il viso dentro l'ovale, bocca chiusa sulla linea gialla</p>
+    <div id="box"><video id="v" playsinline muted autoplay></video><i id="line"></i></div>
+    <div class="row"><button class="pill on" id="snap">Scatta la foto</button><button class="pill" id="camX">Annulla</button></div>
+    <p id="camMsg"></p>
+  </div>
+</div>
+
+<style>
+#ctl{padding:10px 14px max(14px,env(safe-area-inset-bottom));background:var(--card);display:grid;gap:10px;border-top:4px solid #f0b866}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pill{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--teal);background:#fff;color:var(--teal);font-weight:700;font-size:16px}
+.pill.on{background:var(--teal);color:#fff}
+#mic{width:76px;height:76px;border-radius:50%;border:0;background:#ff5a4e;color:#fff;box-shadow:0 5px 0 #c63a30;display:grid;place-items:center;margin:0 auto}
+#mic.on{background:var(--teal);box-shadow:0 5px 0 #0a5f60}
+#mic:active{transform:translateY(3px);box-shadow:none}
+#mic svg{width:36px;height:36px}
+#hint{text-align:center;font-size:14px;margin:0;min-height:20px}
+</style>
+<div id="ctl">
+  <div class="row" id="who">
+    <button class="pill on" data-m="cat">Gatto Miciù</button>
+    <button class="pill" data-m="me">Me virtuale</button>
+    <button class="pill" id="newPhoto" hidden>Nuova foto</button>
+  </div>
+  <button id="mic" aria-label="Accendi il microfono"><svg viewBox="0 0 24 24" fill="#fff"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0" stroke="#fff" stroke-width="2" fill="none"/><path d="M12 17v4M9 21h6" stroke="#fff" stroke-width="2"/></svg></button>
+  <div class="row" id="voice">
+    <button class="pill on" data-r="1.6">Voce buffa</button>
+    <button class="pill" data-r="1">Normale</button>
+    <button class="pill" data-r="0.72">Grave</button>
+  </div>
+  <p id="hint">Tocca la testa per fargli il solletico</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d'),video=$('v');
+const S={mode:'cat',rate:1.6,state:'off',amp:0,micAmp:0,photo:null,blinkT:2,blink:0,tap:0,t:0};
+let W=0,H=0,dpr=1,ac=null,micStream=null,camStream=null,proc=null,an=null,player=null;
+let chunks=[],pre=[],silent=0,floor=.01,recLen=0,anBuf=null;
+
+function resize(){const r=$('stage').getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+
+// saved face photo
+try{const d=localStorage.getItem('miciu-foto');if(d){const im=new Image();im.onload=()=>S.photo=im;im.src=d}}catch(e){}
+
+function say(t){$('bubble').textContent=t}
+function setState(s){
+  S.state=s;
+  say({off:'Tocca il microfono!',listen:'Parla, ti ascolto!',rec:'Ti sento…',play:'…'}[s]);
+  $('mic').classList.toggle('on',s!=='off');
+  $('mic').setAttribute('aria-label',s==='off'?'Accendi il microfono':'Spegni il microfono');
+}
+
+async function startMic(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();await ac.resume();
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    const src=ac.createMediaStreamSource(micStream);
+    proc=ac.createScriptProcessor(2048,1,1);
+    const mute=ac.createGain();mute.gain.value=0;
+    src.connect(proc);proc.connect(mute);mute.connect(ac.destination);
+    proc.onaudioprocess=e=>onAudio(e.inputBuffer.getChannelData(0));
+    an=ac.createAnalyser();an.fftSize=1024;an.connect(ac.destination);anBuf=new Float32Array(an.fftSize);
+    chunks=[];pre=[];setState('listen');
+  }catch(e){say('Microfono bloccato');$('hint').textContent='Tocca il lucchetto vicino all\'indirizzo, consenti il microfono e ricarica la pagina.'}
+}
+function stopMic(){
+  try{proc&&proc.disconnect()}catch(e){}
+  micStream&&micStream.getTracks().forEach(t=>t.stop());micStream=null;proc=null;
+  try{player&&player.stop()}catch(e){}
+  setState('off');
+}
+
+function onAudio(d){
+  const c=new Float32Array(d);let s=0;for(let i=0;i<c.length;i++)s+=c[i]*c[i];const rms=Math.sqrt(s/c.length);
+  S.micAmp=rms;
+  if(S.state==='play'||S.state==='off')return;
+  const dur=c.length/ac.sampleRate,thr=Math.max(.018,floor*3.2);
+  if(S.state==='listen'){
+    floor=floor*.95+rms*.05;
+    pre.push(c);if(pre.length>5)pre.shift();
+    if(rms>thr){chunks=pre.slice();pre=[];silent=0;recLen=0;setState('rec')}
+  }else if(S.state==='rec'){
+    chunks.push(c);recLen+=dur;
+    silent=rms<thr*.7?silent+dur:0;
+    if(silent>.8||recLen>8)finishRec();
+  }
+}
+
+function finishRec(){
+  if(recLen-silent<.3){chunks=[];setState('listen');return}
+  // drop most of the trailing silence
+  const keep=Math.max(1,chunks.length-Math.floor((silent-.15)*ac.sampleRate/2048));
+  const parts=chunks.slice(0,keep),n=parts.reduce((a,p)=>a+p.length,0);
+  const buf=ac.createBuffer(1,n,ac.sampleRate),out=buf.getChannelData(0);
+  let o=0,peak=0;for(const p of parts){out.set(p,o);o+=p.length}
+  for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(out[i]));
+  const g=peak>0?Math.min(4,.9/peak):1;for(let i=0;i<n;i++)out[i]*=g;
+  chunks=[];setState('play');
+  player=ac.createBufferSource();player.buffer=buf;player.playbackRate.value=S.rate;
+  player.connect(an);
+  player.onended=()=>{player=null;setTimeout(()=>{if(S.state==='play'){pre=[];setState('listen')}},300)};
+  player.start();
+}
+
+function miao(){
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  try{const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
+  const cat=S.mode==='cat';o.type=cat?'sawtooth':'triangle';
+  if(cat){o.frequency.setValueAtTime(550,t);o.frequency.linearRampToValueAtTime(900,t+.18);o.frequency.linearRampToValueAtTime(480,t+.5)}
+  else{for(let i=0;i<3;i++){o.frequency.setValueAtTime(900,t+i*.14);o.frequency.linearRampToValueAtTime(1300,t+i*.14+.07)}}
+  f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.25,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.55);
+  o.connect(f).connect(g).connect(ac.destination);o.start(t);o.stop(t+.6)}catch(e){}
+}
+
+// ---------- drawing ----------
+function roomBg(){
+  ctx.fillStyle='#ffcf7a';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.25)';for(let x=20;x<W;x+=48)ctx.fillRect(x,0,14,H*.72);
+  ctx.fillStyle='#d98b4f';ctx.fillRect(0,H*.72,W,H*.28);
+  ctx.fillStyle='#c27a42';for(let x=0;x<W;x+=90)ctx.fillRect(x,H*.72,3,H*.28);
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(W/2,H*.86,Math.min(W,H)*.3,14,0,0,6.29);ctx.fill();
+}
+
+function drawCat(a){
+  const s=Math.min(W*.85,H*.95)/2.4,cx=W/2,base=H*.86,sq=S.tap>0?Math.sin(S.tap*20)*.06*S.tap:0;
+  const bob=Math.sin(S.t*2)*3+a*-8,hx=cx,hy=base-s*1.55+bob,hr=s*.62;
+  const orange='#f39a3d',cream='#ffe3bd',dark='#d9772a';
+  // tail
+  ctx.strokeStyle=orange;ctx.lineWidth=s*.16;ctx.lineCap='round';ctx.beginPath();
+  const w=Math.sin(S.t*3)*s*.3;ctx.moveTo(cx+s*.45,base-s*.2);ctx.bezierCurveTo(cx+s*1.1,base-s*.2,cx+s*.9+w,base-s*1.1,cx+s*1.05+w,base-s*1.3);ctx.stroke();
+  // body
+  ctx.fillStyle=orange;ctx.beginPath();ctx.ellipse(cx,base-s*.5,s*.62,s*.6,0,0,6.29);ctx.fill();
+  ctx.fillStyle=cream;ctx.beginPath();ctx.ellipse(cx,base-s*.42,s*.38,s*.42,0,0,6.29);ctx.fill();
+  // feet + paws
+  ctx.fillStyle=cream;for(const k of[-1,1]){ctx.beginPath();ctx.ellipse(cx+k*s*.32,base-s*.04,s*.2,s*.1,0,0,6.29);ctx.fill()}
+  ctx.fillStyle=orange;for(const k of[-1,1]){ctx.beginPath();ctx.ellipse(cx+k*s*.5,base-s*.62+(S.state==='rec'&&k>0?-s*.08:0),s*.13,s*.24,k*.3,0,6.29);ctx.fill()}
+  // scarf
+  ctx.fillStyle='#0f8b8d';ctx.beginPath();ctx.ellipse(cx,hy+hr*.92,s*.5,s*.14,0,0,6.29);ctx.fill();
+  ctx.fillRect(cx+s*.12,hy+hr*.95,s*.16,s*.42);
+  ctx.save();ctx.translate(hx,hy);ctx.scale(1+sq,1-sq);
+  // ears
+  const tw=(S.state==='listen'||S.state==='rec')?Math.sin(S.t*14)*.08:0;
+  for(const k of[-1,1]){ctx.save();ctx.rotate(k*(.05+tw));
+    ctx.fillStyle=orange;ctx.beginPath();ctx.moveTo(k*hr*.25,-hr*.7);ctx.lineTo(k*hr*.85,-hr*1.25);ctx.lineTo(k*hr*.92,-hr*.35);ctx.fill();
+    ctx.fillStyle='#ff9bb0';ctx.beginPath();ctx.moveTo(k*hr*.4,-hr*.68);ctx.lineTo(k*hr*.8,-hr*1.06);ctx.lineTo(k*hr*.82,-hr*.5);ctx.fill();ctx.restore()}
+  // head
+  ctx.fillStyle=orange;ctx.beginPath();ctx.ellipse(0,0,hr*1.08,hr*.95,0,0,6.29);ctx.fill();
+  ctx.fillStyle=dark;for(const k of[-1,0,1]){ctx.beginPath();ctx.ellipse(k*hr*.22,-hr*.82,hr*.06,hr*.16,0,0,6.29);ctx.fill()}
+  ctx.fillStyle=cream;ctx.beginPath();ctx.ellipse(0,hr*.35,hr*.62,hr*.48,0,0,6.29);ctx.fill();
+  // eyes
+  const bl=S.blink>0?.12:1;
+  for(const k of[-1,1]){ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(k*hr*.38,-hr*.12,hr*.24,hr*.28*bl,0,0,6.29);ctx.fill();
+    if(bl>.5){ctx.fillStyle='#3b2412';ctx.beginPath();ctx.arc(k*hr*.36,-hr*.08,hr*.15,0,6.29);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(k*hr*.31,-hr*.14,hr*.05,0,6.29);ctx.fill()}}
+  // nose
+  ctx.fillStyle='#ff6f91';ctx.beginPath();ctx.moveTo(-hr*.09,hr*.16);ctx.lineTo(hr*.09,hr*.16);ctx.lineTo(0,hr*.27);ctx.fill();
+  // mouth
+  const m=Math.min(1,a*7);
+  if(m>.05){ctx.fillStyle='#7a1f2b';ctx.beginPath();ctx.ellipse(0,hr*.45,hr*(.16+m*.08),hr*(.06+m*.24),0,0,6.29);ctx.fill();
+    ctx.fillStyle='#ff6f91';ctx.beginPath();ctx.ellipse(0,hr*(.5+m*.12),hr*.11,hr*.07*m+2,0,0,6.29);ctx.fill()}
+  else{ctx.strokeStyle='#3b2412';ctx.lineWidth=3;ctx.beginPath();ctx.arc(-hr*.09,hr*.3,hr*.09,.2,Math.PI-.2);ctx.arc(hr*.09,hr*.3,hr*.09,.2,Math.PI-.2);ctx.stroke()}
+  // whiskers
+  ctx.strokeStyle='rgba(59,36,18,.6)';ctx.lineWidth=2;for(const k of[-1,1])for(const j of[-1,0,1]){ctx.beginPath();ctx.moveTo(k*hr*.45,hr*(.28+j*.08));ctx.lineTo(k*hr*1.05,hr*(.22+j*.16));ctx.stroke()}
+  ctx.restore();
+  return{hx,hy,hr};
+}
+
+function drawMe(a){
+  const s=Math.min(W*.85,H*.95)/2.4,cx=W/2,base=H*.86,im=S.photo;
+  const bob=Math.sin(S.t*2)*3-a*10,fh=s*1.35,fw=fh*.79,hx=cx,hy=base-s*.95-fh*.42+bob;
+  const sq=S.tap>0?Math.sin(S.tap*20)*.06*S.tap:0;
+  // body
+  ctx.fillStyle='#0f8b8d';ctx.beginPath();ctx.ellipse(cx,base-s*.45,s*.62,s*.55,0,Math.PI,0);ctx.lineTo(cx+s*.62,base);ctx.lineTo(cx-s*.62,base);ctx.fill();
+  ctx.fillStyle='#ffcf7a';ctx.beginPath();ctx.arc(cx,base-s*.98,s*.15,0,Math.PI);ctx.fill();
+  ctx.save();ctx.translate(hx,hy);ctx.scale(1+sq,1-sq);
+  // cat ears headband
+  for(const k of[-1,1]){ctx.fillStyle='#f39a3d';ctx.beginPath();ctx.moveTo(k*fw*.12,-fh*.42);ctx.lineTo(k*fw*.42,-fh*.68);ctx.lineTo(k*fw*.48,-fh*.3);ctx.fill();
+    ctx.fillStyle='#ff9bb0';ctx.beginPath();ctx.moveTo(k*fw*.22,-fh*.42);ctx.lineTo(k*fw*.4,-fh*.58);ctx.lineTo(k*fw*.43,-fh*.36);ctx.fill()}
+  if(!im){
+    ctx.fillStyle='#fff7e8';ctx.beginPath();ctx.ellipse(0,0,fw/2,fh/2,0,0,6.29);ctx.fill();
+    ctx.fillStyle='#2b1a0f';ctx.font=`700 ${Math.max(15,fw*.09)}px Fredoka,system-ui`;ctx.textAlign='center';ctx.fillText('Tocca qui per',0,-6);ctx.fillText('la tua foto',0,fw*.1);
+    ctx.restore();return{hx,hy,hr:fw/2};
+  }
+  const cut=.7,m=Math.min(1,a*7),drop=m*fh*.13;
+  const clipOval=()=>{ctx.beginPath();ctx.ellipse(0,0,fw/2,fh/2,0,0,6.29)};
+  // mouth hole behind the jaw
+  ctx.save();clipOval();ctx.clip();
+  ctx.fillStyle='#4a1420';ctx.fillRect(-fw*.25,-fh/2+fh*cut-2,fw*.5,drop+4);
+  ctx.restore();
+  // upper face
+  ctx.save();clipOval();ctx.clip();ctx.beginPath();ctx.rect(-fw/2,-fh/2,fw,fh*cut+1);ctx.clip();
+  ctx.drawImage(im,-fw/2,-fh/2,fw,fh);ctx.restore();
+  // jaw (moves down)
+  ctx.save();ctx.translate(0,drop);ctx.beginPath();ctx.ellipse(0,0-drop*0,fw/2,fh/2,0,0,6.29);ctx.clip();
+  ctx.beginPath();ctx.rect(-fw/2,-fh/2+fh*cut,fw,fh);ctx.clip();
+  ctx.drawImage(im,-fw/2,-fh/2,fw,fh);ctx.restore();
+  // outline
+  ctx.strokeStyle='rgba(43,26,15,.25)';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(0,drop*.5,fw/2,fh/2+drop*.5,0,0,6.29);ctx.stroke();
+  ctx.restore();
+  return{hx,hy,hr:fw/2};
+}
+
+let head={hx:0,hy:0,hr:1};
+function frame(now){
+  const dt=Math.min(.05,(now-(S.last||now))/1000);S.last=now;S.t+=dt;
+  let a=0;
+  if(an&&S.state==='play'){an.getFloatTimeDomainData(anBuf);let s=0;for(let i=0;i<anBuf.length;i++)s+=anBuf[i]*anBuf[i];a=Math.sqrt(s/anBuf.length)}
+  S.amp+=(a-S.amp)*.5;
+  S.blinkT-=dt;if(S.blinkT<=0){S.blink=.12;S.blinkT=2+Math.random()*3}S.blink=Math.max(0,S.blink-dt);
+  S.tap=Math.max(0,S.tap-dt*1.5);
+  roomBg();
+  head=S.mode==='cat'?drawCat(S.amp):drawMe(S.amp);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- face photo ----------
+async function openCam(){
+  $('cam').hidden=false;$('camMsg').textContent='';
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:960}},audio:false});
+    video.srcObject=camStream;await video.play();
+  }catch(e){$('camMsg').textContent='Fotocamera bloccata: tocca il lucchetto vicino all\'indirizzo, consenti la fotocamera e ricarica.'}
+}
+function closeCam(){camStream&&camStream.getTracks().forEach(t=>t.stop());camStream=null;$('cam').hidden=true}
+$('snap').addEventListener('click',()=>{
+  const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return;
+  const ar=.79;let sw=vw,sh=vh;if(vw/vh>ar)sw=vh*ar;else sh=vw/ar;
+  const c=document.createElement('canvas');c.width=316;c.height=400;const x=c.getContext('2d');
+  x.translate(c.width,0);x.scale(-1,1);x.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,c.width,c.height);
+  const url=c.toDataURL('image/jpeg',.85);
+  const im=new Image();im.onload=()=>{S.photo=im};im.src=url;
+  try{localStorage.setItem('miciu-foto',url)}catch(e){}
+  closeCam();
+});
+$('camX').addEventListener('click',closeCam);
+
+// ---------- controls ----------
+function setMode(m){
+  S.mode=m;for(const b of document.querySelectorAll('#who [data-m]'))b.classList.toggle('on',b.dataset.m===m);
+  $('newPhoto').hidden=m!=='me';$('ttl').textContent=m==='cat'?'Miciù ripete':'Me virtuale';
+  if(m==='me'&&!S.photo)openCam();
+}
+for(const b of document.querySelectorAll('#who [data-m]'))b.addEventListener('click',()=>setMode(b.dataset.m));
+$('newPhoto').addEventListener('click',openCam);
+for(const b of document.querySelectorAll('#voice [data-r]'))b.addEventListener('click',()=>{
+  S.rate=+b.dataset.r;for(const o of document.querySelectorAll('#voice [data-r]'))o.classList.toggle('on',o===b)});
+$('mic').addEventListener('click',()=>S.state==='off'?startMic():stopMic());
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(Math.hypot(x-head.hx,y-head.hy)<head.hr*1.3){
+    if(S.mode==='me'&&!S.photo){openCam();return}
+    S.tap=1;if(S.state!=='play'&&S.state!=='rec')miao();
+  }
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.state!=='off')stopMic()});
+}
+</script>
+</body>
+</html>

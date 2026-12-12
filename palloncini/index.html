@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Scoppia i palloncini</title>
+<meta name="claude:search" content="Gioco per bambini in cui si scoppiano palloncini colorati che salgono nel cielo muovendo le mani davanti alla fotocamera del telefono, oppure toccandoli con il dito. Partita da 60 secondi con punteggio, stelle bonus e record. Stile cartone con cielo azzurro e caratteri arrotondati, simile a un gioco di motion tracking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#2f9bff;--ink:#0d2a4a;--sun:#ffd23f;--pop:#ff4f6d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);font:16px/1.4 Fredoka,system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block}
+#hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:max(12px,env(safe-area-inset-top)) 16px 0;pointer-events:none;font-weight:700;font-size:28px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#hud span{background:rgba(13,42,74,.35);border-radius:999px;padding:4px 16px}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#2f9bff,#7cc7ff)}
+.panel[hidden]{display:none}
+.card{width:min(420px,100%);text-align:center;color:#fff}
+.card h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:0 0 10px;text-shadow:0 4px 0 rgba(0,0,0,.18)}
+.card p{margin:0 0 22px;font-size:17px;font-weight:500}
+.card button{display:block;width:100%;min-height:56px;margin:0 0 12px;border:0;border-radius:18px;font:700 20px Fredoka,system-ui,sans-serif;color:var(--ink);background:var(--sun);box-shadow:0 5px 0 #d9a800;cursor:pointer}
+.card button.alt{background:#fff;box-shadow:0 5px 0 #b8d8f5}
+.card button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.card button:active{transform:translateY(3px);box-shadow:none}
+.big{font-size:72px;font-weight:700;line-height:1;margin:6px 0}
+#msg{min-height:22px;font-size:15px;color:#fff5c2}
+.art{width:180px;height:150px;margin:0 auto 6px;display:block}
+</style>
+<canvas id="c"></canvas>
+<div id="hud" hidden><span id="sc">0</span><span id="tm">60</span></div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <svg class="art" viewBox="0 0 180 150" aria-hidden="true">
+      <path d="M58 92 Q52 120 64 148" stroke="#fff" stroke-width="2" fill="none"/>
+      <path d="M120 80 Q128 112 116 148" stroke="#fff" stroke-width="2" fill="none"/>
+      <ellipse cx="58" cy="58" rx="34" ry="40" fill="#ff4f6d"/><ellipse cx="46" cy="42" rx="8" ry="12" fill="#fff" opacity=".45"/>
+      <ellipse cx="120" cy="48" rx="30" ry="35" fill="#ffd23f"/><ellipse cx="110" cy="34" rx="7" ry="10" fill="#fff" opacity=".5"/>
+      <path d="M150 100 l6 12 13 2 -9 9 2 13 -12 -6 -12 6 2 -13 -9 -9 13 -2z" fill="#fff"/>
+    </svg>
+    <h1>Scoppia i palloncini</h1>
+    <p>Muovi le mani davanti alla fotocamera e scoppia più palloncini che puoi in 60 secondi. Le stelle valgono 3 punti!</p>
+    <button id="bCam">Gioca con la fotocamera</button>
+    <button id="bTouch" class="alt">Gioca con il dito</button>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div class="panel" id="end" hidden>
+  <div class="card">
+    <h1>Tempo scaduto!</h1>
+    <div class="big" id="fin">0</div>
+    <p id="rec">palloncini scoppiati</p>
+    <button id="bAgain">Gioca ancora</button>
+    <button id="bMenu" class="alt">Menu</button>
+  </div>
+</div>
+
+<video id="v" playsinline muted hidden></video>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d'),video=$('v');
+const mc=document.createElement('canvas'),mx=mc.getContext('2d',{willReadFrequently:true});
+let W=0,H=0,dpr=1,MW=64,MH=48,prev=null,mask=null,frames=0;
+let mode='touch',stream=null,running=false,score=0,left=60,t0=0,last=0,spawnT=0;
+let balloons=[],parts=[],texts=[],pointer=null,audio=null;
+const COLORS=['#ff4f6d','#ffd23f','#3ddc84','#a46bff','#ff8a2b','#1fc8e3'];
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  MW=64;MH=Math.max(24,Math.round(64*H/W));mc.width=MW;mc.height=MH;prev=null;
+}
+addEventListener('resize',resize);resize();
+
+function beep(f,d=.12,type='triangle'){
+  if(!audio)return;
+  try{const o=audio.createOscillator(),g=audio.createGain();o.type=type;
+  o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(f*2,audio.currentTime+d);
+  g.gain.setValueAtTime(.18,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);
+  o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d);}catch(e){}
+}
+
+// draw video with "cover" crop, mirrored, into any context of size w×h
+function drawCover(c,w,h){
+  const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return false;
+  const a=w/h;let sx=0,sy=0,sw=vw,sh=vh;
+  if(vw/vh>a){sw=vh*a;sx=(vw-sw)/2}else{sh=vw/a;sy=(vh-sh)/2}
+  c.save();c.translate(w,0);c.scale(-1,1);c.drawImage(video,sx,sy,sw,sh,0,0,w,h);c.restore();return true;
+}
+
+function readMotion(){
+  if(!drawCover(mx,MW,MH))return;
+  const d=mx.getImageData(0,0,MW,MH).data,n=MW*MH,g=new Uint8Array(n);
+  for(let i=0;i<n;i++)g[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;
+  if(!mask||mask.length!==n)mask=new Uint8Array(n);
+  if(prev&&prev.length===n&&frames>8){for(let i=0;i<n;i++)mask[i]=Math.abs(g[i]-prev[i])>28?1:0}else mask.fill(0);
+  prev=g;frames++;
+}
+
+function motionAt(x,y,r){
+  if(!mask)return 0;
+  const sx=MW/W,sy=MH/H,cx=x*sx,cy=y*sy,rx=Math.max(1.5,r*sx),ry=Math.max(1.5,r*sy);
+  let hit=0,tot=0;
+  for(let j=Math.floor(cy-ry);j<=cy+ry;j++){if(j<0||j>=MH)continue;
+    for(let i=Math.floor(cx-rx);i<=cx+rx;i++){if(i<0||i>=MW)continue;
+      const dx=(i-cx)/rx,dy=(j-cy)/ry;if(dx*dx+dy*dy>1)continue;tot++;hit+=mask[j*MW+i];}}
+  return tot?hit/tot:0;
+}
+
+function spawn(){
+  const star=Math.random()<.12,r=star?30:Math.max(34,Math.min(W,H)*.075)*(.85+Math.random()*.35);
+  const el=(performance.now()-t0)/1000;
+  balloons.push({x:r+Math.random()*(W-2*r),y:H+r+10,r,star,
+    vy:(H/7)*(1+el/45)*(.8+Math.random()*.5),wob:Math.random()*6,
+    col:COLORS[Math.random()*COLORS.length|0]});
+}
+
+function pop(b){
+  b.dead=true;const pts=b.star?3:1;score+=pts;$('sc').textContent=score;
+  beep(b.star?660:300+Math.random()*200,b.star?.25:.12,b.star?'sine':'triangle');
+  if(navigator.vibrate)try{navigator.vibrate(25)}catch(e){}
+  for(let i=0;i<14;i++){const a=Math.random()*6.28,s=80+Math.random()*220;
+    parts.push({x:b.x,y:b.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6,col:b.star?'#fff':b.col});}
+  texts.push({x:b.x,y:b.y,t:'+'+pts,life:.8});
+}
+
+function drawBalloon(b){
+  const x=b.x+Math.sin(b.wob)*6,y=b.y;
+  if(b.star){
+    ctx.save();ctx.translate(x,y);ctx.rotate(b.wob*.3);ctx.beginPath();
+    for(let i=0;i<10;i++){const rr=i%2?b.r*.45:b.r,a=i*Math.PI/5-Math.PI/2;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}
+    ctx.closePath();ctx.fillStyle='#ffe066';ctx.shadowColor='#fff6a0';ctx.shadowBlur=20;ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore();return;
+  }
+  ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(x,y+b.r*1.12);ctx.quadraticCurveTo(x+Math.sin(b.wob*1.3)*10,y+b.r*1.6,x,y+b.r*2.2);ctx.stroke();
+  ctx.fillStyle=b.col;ctx.beginPath();ctx.ellipse(x,y,b.r*.88,b.r*1.05,0,0,6.29);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x-6,y+b.r*1.14);ctx.lineTo(x+6,y+b.r*1.14);ctx.lineTo(x,y+b.r*1.02);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(x-b.r*.32,y-b.r*.4,b.r*.18,b.r*.28,-.4,0,6.29);ctx.fill();
+}
+
+function background(){
+  if(mode==='cam'&&drawCover(ctx,W,H)){
+    ctx.fillStyle='rgba(47,155,255,.35)';ctx.fillRect(0,0,W,H);
+    if(mask){ctx.fillStyle='rgba(255,255,255,.5)';const cw=W/MW,ch=H/MH;
+      for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(mask[j*MW+i]){ctx.beginPath();ctx.arc((i+.5)*cw,(j+.5)*ch,Math.min(cw,ch)*.35,0,6.29);ctx.fill()}}
+  }else{
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2f9bff');g.addColorStop(1,'#9ad6ff');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,.7)';
+    for(const [px,py,s] of [[.2,.18,1],[.75,.3,1.3],[.4,.7,.9],[.85,.82,1.1]]){const x=px*W,y=py*H,r=28*s;
+      ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.arc(x+r,y+6,r*.8,0,6.29);ctx.arc(x-r,y+8,r*.7,0,6.29);ctx.fill();}
+  }
+}
+
+function loop(now){
+  if(!running)return;
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(mode==='cam')readMotion();
+  left=Math.max(0,60-(now-t0)/1000);$('tm').textContent=Math.ceil(left);
+  spawnT-=dt;if(spawnT<=0){spawn();spawnT=Math.max(.35,1.1-(60-left)/80)}
+  for(const b of balloons){
+    b.y-=b.vy*dt;b.wob+=dt*2;
+    if(mode==='cam'&&motionAt(b.x,b.y,b.r)>.18)pop(b);
+    if(pointer&&!b.dead){const dx=pointer.x-b.x,dy=pointer.y-b.y;if(dx*dx+dy*dy<(b.r*1.1)**2)pop(b)}
+    if(b.y<-b.r*2.5)b.dead=true;
+  }
+  balloons=balloons.filter(b=>!b.dead);
+  background();
+  for(const b of balloons)drawBalloon(b);
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=400*dt;p.life-=dt;
+    ctx.globalAlpha=Math.max(0,p.life/.6);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,5,0,6.29);ctx.fill()}
+  ctx.globalAlpha=1;parts=parts.filter(p=>p.life>0);
+  ctx.font='700 30px Fredoka,system-ui,sans-serif';ctx.textAlign='center';
+  for(const t of texts){t.y-=60*dt;t.life-=dt;ctx.globalAlpha=Math.max(0,t.life/.8);
+    ctx.fillStyle='#fff';ctx.strokeStyle='rgba(13,42,74,.5)';ctx.lineWidth=4;ctx.strokeText(t.t,t.x,t.y);ctx.fillText(t.t,t.x,t.y)}
+  ctx.globalAlpha=1;texts=texts.filter(t=>t.life>0);
+  if(left<=0)return finish();
+  requestAnimationFrame(loop);
+}
+
+function begin(){
+  score=0;balloons=[];parts=[];texts=[];prev=null;frames=0;spawnT=0;
+  $('sc').textContent='0';$('start').hidden=true;$('end').hidden=true;$('hud').hidden=false;
+  running=true;t0=last=performance.now();requestAnimationFrame(loop);
+}
+
+function finish(){
+  running=false;beep(520,.3,'sine');
+  let best=0;try{best=+localStorage.getItem('palloncini-record')||0;if(score>best){localStorage.setItem('palloncini-record',score);}}catch(e){}
+  $('fin').textContent=score;
+  $('rec').textContent=score>best?'Nuovo record!':'punti · record: '+best;
+  $('hud').hidden=true;$('end').hidden=false;
+}
+
+function initAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}}
+
+async function startCam(){
+  initAudio();$('msg').textContent='Sto aprendo la fotocamera…';
+  try{
+    if(!stream){
+      if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no');
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+      video.srcObject=stream;await video.play();
+    }
+    mode='cam';$('msg').textContent='';begin();
+  }catch(e){
+    $('msg').textContent='Fotocamera non disponibile qui: apri il file in Chrome o Safari e consenti l\'accesso. Intanto puoi giocare con il dito.';
+  }
+}
+
+$('bCam').addEventListener('click',startCam);
+$('bTouch').addEventListener('click',()=>{initAudio();mode='touch';begin()});
+$('bAgain').addEventListener('click',()=>mode==='cam'?startCam():begin());
+$('bMenu').addEventListener('click',()=>{$('end').hidden=true;$('start').hidden=false});
+
+const setP=e=>{pointer={x:e.clientX,y:e.clientY}};
+cv.addEventListener('pointerdown',setP);cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')setP(e)});
+addEventListener('pointerup',()=>pointer=null);addEventListener('pointercancel',()=>pointer=null);
+}
+</script>
+</body>
+</html>

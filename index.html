@@ -89,6 +89,19 @@ main{max-width:860px;margin:0 auto;padding:16px}
 .ayah .txt{font-size:34px;line-height:2.05;padding:10px 4px;word-spacing:4px}
 .ayah .txt.quran{font-size:var(--qs,38px);line-height:2.15;word-spacing:6px}
 .tjon .tj-g{color:#A3A8B0}.tjon .tj-m6{color:#A3001B}.tjon .tj-m45{color:#E0182D}.tjon .tj-m246{color:#F07F00}.tjon .tj-gh{color:#14A044}.tjon .tj-ik{color:#7DAA0E}.tjon .tj-iq{color:#8B3FD9}.tjon .tj-qa{color:#1E73E0}
+.mushaf{background:#FFFCF5;border:1px solid #EADFC6;border-radius:18px;padding:12px 14px 18px;font-size:var(--mfs,30px);line-height:2.3;text-align:justify;text-align-last:center;direction:rtl;word-spacing:3px}
+.mf-a{border-radius:10px;cursor:pointer;transition:background .2s;-webkit-tap-highlight-color:transparent}
+.mf-a.cur{background:#CCFBF1;box-shadow:0 0 0 3px #CCFBF1}
+.mf-n{color:#0D9488;font-size:.72em;white-space:nowrap;font-family:"Amiri Quran","Noto Naskh Arabic",serif}
+.mf-title{text-align:center;border:2px solid #E9C46A;border-radius:16px;padding:6px 10px 8px;margin:0 0 6px;background:linear-gradient(180deg,#FFF8E6,#FFFCF5)}
+.mf-title .quran{font-size:30px;color:#7A4E00;display:block;line-height:1.7}
+.mf-title small{color:var(--muted);font-weight:600;font-family:var(--font),system-ui,sans-serif;font-size:14px;display:block;line-height:1.4;direction:ltr}
+.mf-basm{text-align:center;font-size:1em;margin:2px 0 6px}
+.mf-bar{display:flex;gap:8px;align-items:center;margin:0 0 10px;position:sticky;top:0;z-index:5;background:var(--bg,#F6F8FA);padding:6px 0}
+.mf-bar .btn{flex:1}
+.mf-nav{display:flex;gap:8px;margin:12px 0 4px}.mf-nav .btn{flex:1}
+.rg-h{display:flex;align-items:center;gap:10px;margin:16px 2px 6px;font-weight:800;font-size:17px}
+.rg-h .quran{margin-inline-start:auto;font-size:24px;font-weight:400;color:#7A4E00}
 .tjleg{margin-top:8px;text-align:start}.tjleg summary{cursor:pointer;font-weight:700;color:var(--teal-d);text-align:center;list-style:none}
 .tjleg ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}.tjleg li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.3}
 .tjleg li b.ex{font-family:var(--qf,"Noto Naskh Arabic"),serif;font-size:26px;font-weight:400;min-width:64px;text-align:center;direction:rtl}
@@ -718,8 +731,8 @@ const TJ_LEGEND = [
 const TJ = {};
 async function loadTj(n){
   if(n in TJ) return TJ[n];
-  try{ const c=localStorage.getItem("tj"+n); if(c){ TJ[n]=JSON.parse(c); return TJ[n]; } }catch(e){}
-  try{ const r=await fetch(`tj/${n}.json`); if(!r.ok) throw 0; TJ[n]=(await r.json()).v; try{ localStorage.setItem("tj"+n, JSON.stringify(TJ[n])); }catch(e){} }
+  try{ const c=localStorage.getItem("tj2_"+n); if(c){ TJ[n]=JSON.parse(c); return TJ[n]; } }catch(e){}
+  try{ const r=await fetch(`tj/${n}.json`); if(!r.ok) throw 0; TJ[n]=(await r.json()).v; try{ localStorage.setItem("tj2_"+n, JSON.stringify(TJ[n])); }catch(e){} }
   catch(e){ return null; }
   return TJ[n];
 }
@@ -738,7 +751,10 @@ function tjWords(d){
 }
 function tjLegendHtml(){ return `<details class="tjleg"><summary>🎨 Cosa vogliono dire i colori?</summary><ul>${TJ_LEGEND.map(([c,col,txt,ex])=>`<li><i style="background:${col}"></i><span style="flex:1">${txt}</span><b class="ex tjon">${esc(ex[0])}<span class="tj-${c}">${esc(ex[1])}</span>${esc(ex[2])}</b></li>`).join("")}</ul></details>`; }
 const QFONTS = {semplice:{name:"Semplice (bambini)", f:'"Noto Naskh Arabic"'}, chiaro:{name:"Chiaro e grande", f:'"Scheherazade New"'}, mushaf:{name:"Come il Mushaf", f:'"Amiri Quran"'}};
-function applyQFont(){ const st=S.set, f=QFONTS[st.qfont]||QFONTS.semplice; document.documentElement.style.setProperty("--qf", f.f); document.documentElement.style.setProperty("--qs", (st.qsize||38)+"px"); }
+const SURAS114 = [["الفاتحة","Al-Fatihah",7,1],["البقرة","Al-Baqarah",286,0],["آل عمران","Ali 'Imran",200,0],["النساء","An-Nisa",176,0],["المائدة","Al-Ma'idah",120,0],["الأنعام","Al-An'am",165,1],["الأعراف","Al-A'raf",206,1],["الأنفال","Al-Anfal",75,0],["التوبة","At-Tawbah",129,0],["يونس","Yunus",109,1],["هود","Hud",123,1],["يوسف","Yusuf",111,1],["الرعد","Ar-Ra'd",43,0],["ابراهيم","Ibrahim",52,1],["الحجر","Al-Hijr",99,1],["النحل","An-Nahl",128,1],["الإسراء","Al-Isra",111,1],["الكهف","Al-Kahf",110,1],["مريم","Maryam",98,1],["طه","Taha",135,1],["الأنبياء","Al-Anbya",112,1],["الحج","Al-Hajj",78,0],["المؤمنون","Al-Mu'minun",118,1],["النور","An-Nur",64,0],["الفرقان","Al-Furqan",77,1],["الشعراء","Ash-Shu'ara",227,1],["النمل","An-Naml",93,1],["القصص","Al-Qasas",88,1],["العنكبوت","Al-'Ankabut",69,1],["الروم","Ar-Rum",60,1],["لقمان","Luqman",34,1],["السجدة","As-Sajdah",30,1],["الأحزاب","Al-Ahzab",73,0],["سبإ","Saba",54,1],["فاطر","Fatir",45,1],["يس","Ya-Sin",83,1],["الصافات","As-Saffat",182,1],["ص","Sad",88,1],["الزمر","Az-Zumar",75,1],["غافر","Ghafir",85,1],["فصلت","Fussilat",54,1],["الشورى","Ash-Shuraa",53,1],["الزخرف","Az-Zukhruf",89,1],["الدخان","Ad-Dukhan",59,1],["الجاثية","Al-Jathiyah",37,1],["الأحقاف","Al-Ahqaf",35,1],["محمد","Muhammad",38,0],["الفتح","Al-Fath",29,0],["الحجرات","Al-Hujurat",18,0],["ق","Qaf",45,1],["الذاريات","Adh-Dhariyat",60,1],["الطور","At-Tur",49,1],["النجم","An-Najm",62,1],["القمر","Al-Qamar",55,1],["الرحمن","Ar-Rahman",78,0],["الواقعة","Al-Waqi'ah",96,1],["الحديد","Al-Hadid",29,0],["المجادلة","Al-Mujadila",22,0],["الحشر","Al-Hashr",24,0],["الممتحنة","Al-Mumtahanah",13,0],["الصف","As-Saf",14,0],["الجمعة","Al-Jumu'ah",11,0],["المنافقون","Al-Munafiqun",11,0],["التغابن","At-Taghabun",18,0],["الطلاق","At-Talaq",12,0],["التحريم","At-Tahrim",12,0],["الملك","Al-Mulk",30,1],["القلم","Al-Qalam",52,1],["الحاقة","Al-Haqqah",52,1],["المعارج","Al-Ma'arij",44,1],["نوح","Nuh",28,1],["الجن","Al-Jinn",28,1],["المزمل","Al-Muzzammil",20,1],["المدثر","Al-Muddaththir",56,1],["القيامة","Al-Qiyamah",40,1],["الانسان","Al-Insan",31,0],["المرسلات","Al-Mursalat",50,1],["النبإ","An-Naba",40,1],["النازعات","An-Nazi'at",46,1],["عبس","'Abasa",42,1],["التكوير","At-Takwir",29,1],["الإنفطار","Al-Infitar",19,1],["المطففين","Al-Mutaffifin",36,1],["الإنشقاق","Al-Inshiqaq",25,1],["البروج","Al-Buruj",22,1],["الطارق","At-Tariq",17,1],["الأعلى","Al-A'la",19,1],["الغاشية","Al-Ghashiyah",26,1],["الفجر","Al-Fajr",30,1],["البلد","Al-Balad",20,1],["الشمس","Ash-Shams",15,1],["الليل","Al-Layl",21,1],["الضحى","Ad-Duhaa",11,1],["الشرح","Ash-Sharh",8,1],["التين","At-Tin",8,1],["العلق","Al-'Alaq",19,1],["القدر","Al-Qadr",5,1],["البينة","Al-Bayyinah",8,0],["الزلزلة","Az-Zalzalah",8,0],["العاديات","Al-'Adiyat",11,1],["القارعة","Al-Qari'ah",11,1],["التكاثر","At-Takathur",8,1],["العصر","Al-'Asr",3,1],["الهمزة","Al-Humazah",9,1],["الفيل","Al-Fil",5,1],["قريش","Quraysh",4,1],["الماعون","Al-Ma'un",7,1],["الكوثر","Al-Kawthar",3,1],["الكافرون","Al-Kafirun",6,1],["النصر","An-Nasr",3,0],["المسد","Al-Masad",5,1],["الإخلاص","Al-Ikhlas",4,1],["الفلق","Al-Falaq",5,1],["الناس","An-Nas",6,1]]; // [nome arabo, traslitterazione, ayat, meccana]
+const GSTART = (()=>{ const g=[0,0]; for(let i=0;i<114;i++) g.push(g[i+1]+SURAS114[i][2]); return g; })(); // GSTART[n] = ayat prima della sura n
+const arNum = n => String(n).replace(/\d/g, d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+function applyQFont(){ const st=S.set, f=QFONTS[st.qfont]||QFONTS.semplice; document.documentElement.style.setProperty("--qf", f.f); document.documentElement.style.setProperty("--qs", (st.qsize||38)+"px"); document.documentElement.style.setProperty("--mfs", (st.mfSize||30)+"px"); }
 // soglia di punteggio + quante parole sbagliate/mancanti si tollerano (ogni N parole)
 const SEVERITY = {facile:{min:.6, per:5}, normale:{min:.78, per:10}, rigoroso:{min:.9, per:0}};
 
@@ -3112,7 +3128,7 @@ const FQSound = {
     let t=c.currentTime; notes.forEach(([f,d,type])=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type||"sine"; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02); t+=d*.85; }); }catch(e){} },
   ok(){ this.beep([[660,.14],[880,.14],[1175,.28]]); }, ko(){ this.beep([[220,.25,"square"],[165,.4,"square"]]); }, tick(){ this.beep([[1000,.05,"triangle"]]); }
 };
-const APP_VERSION = "6.2";
+const APP_VERSION = "6.3";
 function FQS(){ S.set.fq = Object.assign({sound:true, music:false, think:true, n:20, timer:"auto", read:"auto", exclude:[], pin:null}, S.set.fq||{}); return S.set.fq; }
 FQ.custom = null; FQ.unlocked = false;
 FQ.loadCustom = async function(force){ if(this.custom && !force) return; const list = await this.all("fq_questions"); this.custom = {}; list.forEach(q=>{ this.custom[q.id]=q; }); this._merged=null; };
@@ -3241,7 +3257,7 @@ let fqCleanup = null;
 const app = $("#app");
 let currentLesson = null;
 function setHeader(title, back){ $("#title").textContent=title; $("#back").classList.toggle("show", !!back); }
-$("#back").onclick = () => { const h=location.hash.slice(1); if(h==="prova-mic"||h==="voce"){ history.back(); return; } if(h==="studio"){ location.hash="corano"; return; } if(h==="fq"||h==="ruota"||h==="impiccato"){ location.hash="giochi"; return; } if(h==="impiccato-gioco"){ location.hash="impiccato"; return; } if(h==="labirinto"){ location.hash="giochi"; return; } if(h==="labirinto-gioco"){ location.hash="labirinto"; return; } if(h==="ruota-gioco"||h==="ruota-voce"){ location.hash="ruota"; return; } if(h.startsWith("fq-player-")){ location.hash="fq-giocatori"; return; } if(h.startsWith("fq-edit-")){ location.hash="fq-gestione"; return; } if(h.startsWith("fq-")){ location.hash="fq"; return; } location.hash = h.startsWith("sura-")?"corano": h.startsWith("hadith-")?"ahadith": ["alfabeto","ascolta","parole","memory"].includes(h)?"giochi":"home"; };
+$("#back").onclick = () => { const h=location.hash.slice(1); if(h==="prova-mic"||h==="voce"){ history.back(); return; } if(h==="studio"){ location.hash="registrazioni"; return; } if(h==="corano-studio"||h==="mushaf"||h==="registrazioni"){ location.hash="corano"; return; } if(h.startsWith("mushaf-")){ location.hash="mushaf"; return; } if(h==="fq"||h==="ruota"||h==="impiccato"){ location.hash="giochi"; return; } if(h==="impiccato-gioco"){ location.hash="impiccato"; return; } if(h==="labirinto"){ location.hash="giochi"; return; } if(h==="labirinto-gioco"){ location.hash="labirinto"; return; } if(h==="ruota-gioco"||h==="ruota-voce"){ location.hash="ruota"; return; } if(h.startsWith("fq-player-")){ location.hash="fq-giocatori"; return; } if(h.startsWith("fq-edit-")){ location.hash="fq-gestione"; return; } if(h.startsWith("fq-")){ location.hash="fq"; return; } location.hash = h.startsWith("sura-")?"corano-studio": h.startsWith("hadith-")?"ahadith": ["alfabeto","ascolta","parole","memory"].includes(h)?"giochi":"home"; };
 
 /*UI-ICONS*/
 /* ================= ICONE (stile lineare uniforme) ================= */
@@ -3309,10 +3325,8 @@ const Views = {
     setHeader("Bayān Kids", false);
     const nm=(S.name||"").trim();
     app.innerHTML = `
-      <section class="hero"><div class="owlH"></div>
-        <div class="bubble">As-salāmu ʿalaykum${nm?", <b>"+esc(nm)+"</b>":""}! 👋<br>Sono <b>Bayan</b>, il pinguino maestro. Cosa impariamo oggi?</div></section>
       <div class="menu">
-        <button class="mtile g-teal" onclick="location.hash='corano'"><span class="ic">📖</span><b>Corano</b><small>Ripeti con Bayan</small></button>
+        <button class="mtile g-teal" onclick="location.hash='corano'"><span class="ic">📖</span><b>Corano</b><small>Studio, mushaf e registrazioni</small></button>
         <button class="mtile g-purple" onclick="location.hash='giochi'"><span class="ic">🎮</span><b>Giochi</b><small>Alfabeto e parole</small></button>
         <button class="mtile g-orange" onclick="location.hash='ahadith'"><span class="ic">📜</span><b>Ahadith</b><small>Le parole del Profeta ﷺ</small></button>
         <button class="mtile g-pink" onclick="location.hash='studio'"><span class="ic">🎙️</span><b>Studio</b><small>Registra la tua voce</small></button>
@@ -3324,7 +3338,6 @@ const Views = {
       ${envNote()}
       <div class="center mt" style="color:var(--muted);font-size:13px">Bayān Kids · versione ${APP_VERSION}</div>
       ${("speechSynthesis" in window) && Voice.noAr() ? `<div class="note">🔈 Il telefono non ha una voce araba installata: alcuni giochi non parleranno in arabo. Su Android: Impostazioni → Sintesi vocale → Google → installa “Arabo”.</div>`:""}`;
-    $(".owlH").appendChild(owl("happy"));
     $("#nm").oninput = e => { S.name = e.target.value.slice(0,30); Store.save(); };
     $("#nmOk").onclick = () => { Store.save(); Views.home(); if(Phr.has("ciao")) sayP("ciao"); else if(S.name.trim()) Voice.speak("Ciao "+S.name.trim()+"! Io sono Bayan.","it",1.05); };
   },
@@ -3435,9 +3448,107 @@ const Views = {
     $("#pzReset").onclick = setup; setup();
   },
   corano(){
-    setHeader("Corano con Bayan", true);
+    setHeader("Corano", true);
+    const L=S.mushafLast, m=L&&SURAS114[L.n-1];
+    app.innerHTML = `<div class="menu">
+        <button class="mtile g-teal wide" onclick="location.hash='corano-studio'"><span class="ic">🎓</span><span><b>Corano studio</b><br><small>Bayan recita, tu ripeti: impara sura per sura</small></span></button>
+        <button class="mtile g-orange wide" onclick="location.hash='mushaf'"><span class="ic">📖</span><span><b>Mushaf da leggere</b><br><small>Tutte le 114 sure, con i colori del tajwīd</small></span></button>
+        <button class="mtile g-pink wide" onclick="location.hash='registrazioni'"><span class="ic">🎙️</span><span><b>Registrazioni</b><br><small>Le tue recitazioni, divise per sura</small></span></button>
+      </div>
+      ${m?`<button class="card row mt" onclick="location.hash='mushaf-${L.n}'"><span class="snum"><i>${L.n}</i></span><span class="t"><b>Continua a leggere</b><small>${esc(m[1])} · ayah ${L.i+1}</small></span><span class="arn quran">${m[0]}</span></button>`:""}`;
+  },
+  mushaf(){
+    setHeader("Mushaf", true);
+    const L=S.mushafLast;
+    app.innerHTML = `<input class="input" id="mfQ" placeholder="🔎 Cerca una sura (nome o numero)" style="width:100%;margin:0 0 12px;font-size:17px;padding:12px 14px;border-radius:14px;border:1px solid #DDE3EA">
+      ${L&&SURAS114[L.n-1]?`<button class="btn green" style="width:100%;margin:0 0 12px" onclick="location.hash='mushaf-${L.n}'">📖 Continua: ${esc(SURAS114[L.n-1][1])}, ayah ${L.i+1}</button>`:""}
+      <div class="list" id="mfL"></div>`;
+    const draw = q => { q=(q||"").trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g,"");
+      $("#mfL").innerHTML = SURAS114.map((x,i)=>[i+1,x]).filter(([n,x])=>!q || String(n)===q || x[1].toLowerCase().replace(/[^a-z0-9]/g,"").includes(q) || x[0].includes(q) || (SURA_IT[n]||"").toLowerCase().replace(/[^a-z0-9]/g,"").includes(q)).map(([n,x])=>
+        `<button class="card row" onclick="location.hash='mushaf-${n}'"><span class="snum"><i>${n}</i></span><span class="t"><b>${esc(x[1])}</b><small>${SURA_IT[n]?esc(SURA_IT[n])+" · ":""}${x[2]} ayat · ${x[3]?"Meccana":"Medinese"}</small></span><span class="arn quran">${x[0]}</span></button>`).join("") || `<div class="note">Nessuna sura trovata.</div>`; };
+    draw(""); $("#mfQ").oninput = e => draw(e.target.value);
+  },
+  async mushafRead(n){
+    if(!(n>=1&&n<=114)) return Views.mushaf();
+    const m=SURAS114[n-1], G=GSTART[n];
+    setHeader(`${n}. ${m[1]}`, true);
+    const st=S.set;
+    app.innerHTML = `<div class="mf-bar"><button class="btn green" id="mfPlay">▶ Ascolta</button><button class="btn sec sq" id="mfMinus" aria-label="Lettere più piccole">A−</button><button class="btn sec sq" id="mfPlus" aria-label="Lettere più grandi">A+</button></div>
+      <details class="card settings" style="margin:0 0 10px"><summary style="font-weight:800">⚙️ Impostazioni di lettura</summary>
+        <div class="set-row mt"><label>Recitatore</label><select id="mfRec" style="width:100%">${recSelectHtml()}</select></div>
+        <div class="set-row"><label>Carattere</label><div class="chips" id="mfF">${Object.entries(QFONTS).map(([k,f])=>`<button class="chip" data-v="${k}">${f.name}</button>`).join("")}</div></div>
+        <label class="switch">🎨 Colori del tajwīd <input type="checkbox" id="mfTj"></label>
+        <div id="mfLeg"></div>
+      </details>
+      <div class="mushaf quran" id="mfTxt"><div class="mf-title"><span class="quran">سُورَةُ ${m[0]}</span><small>${esc(m[1])}${SURA_IT[n]?" · "+esc(SURA_IT[n]):""} · ${m[2]} ayat · ${m[3]?"Meccana":"Medinese"}</small></div><div class="center" style="font-family:var(--font);font-size:16px;padding:20px">⏳ Carico la sura…</div></div>
+      <div class="mf-nav">${n<114?`<button class="btn sec" onclick="location.hash='mushaf-${n+1}'">← ${esc(SURAS114[n][1])}</button>`:""}${n>1?`<button class="btn sec" onclick="location.hash='mushaf-${n-1}'">${esc(SURAS114[n-2][1])} →</button>`:""}</div>
+      <div class="note" id="mfNote">👆 Tocca un'ayah per ascoltarla da lì in poi.</div>`;
+    const tj = await loadTj(n); const basm = (n!==1&&n!==9) ? await loadTj(1) : null;
+    if(location.hash!=="#mushaf-"+n) return;
+    const box=$("#mfTxt");
+    if(!tj){ box.lastElementChild.innerHTML="📶 Serve internet la prima volta per scaricare questa sura."; return; }
+    box.lastElementChild.remove();
+    box.insertAdjacentHTML("beforeend", (basm?`<div class="mf-basm">${tjWords(basm[0]).join(" ")}</div>`:"") +
+      tj.map((d,i)=>`<span class="mf-a" data-i="${i}">${(tjWords(d)||[]).join(" ")}&nbsp;<span class="mf-n">﴿${arNum(i+1)}﴾</span></span>`).join(" "));
+    const sync = () => {
+      box.classList.toggle("tjon", st.tajweed!==false); $("#mfTj").checked = st.tajweed!==false;
+      $("#mfLeg").innerHTML = st.tajweed!==false ? tjLegendHtml() : "";
+      $("#mfF").querySelectorAll(".chip").forEach(c=>c.classList.toggle("on", c.dataset.v===(st.qfont||"semplice")));
+      $("#mfRec").value = RECITERS[st.rec] ? st.rec : "alafasy";
+    };
+    sync();
+    $("#mfTj").onchange = e => { st.tajweed=e.target.checked; Store.save(); sync(); };
+    $("#mfF").onclick = e => { const v=e.target.closest("[data-v]"); if(v){ st.qfont=v.dataset.v; Store.save(); applyQFont(); sync(); } };
+    $("#mfRec").onchange = e => { st.rec=e.target.value; Store.save(); if(playing) playFrom(cur<0?0:cur); };
+    const size = d => { st.mfSize=Math.max(22,Math.min(52,(st.mfSize||30)+d)); Store.save(); applyQFont(); };
+    $("#mfMinus").onclick = () => size(-4); $("#mfPlus").onclick = () => size(4);
+    let token=0, playing=false, cur=-1;
+    const hl = k => { cur=k; box.querySelectorAll(".mf-a.cur").forEach(x=>x.classList.remove("cur")); if(k<0) return; const el=box.querySelector(`.mf-a[data-i="${k}"]`); if(el){ el.classList.add("cur"); el.scrollIntoView({block:"center", behavior:"smooth"}); } };
+    const btn = () => { $("#mfPlay").textContent = playing ? "⏹ Ferma" : "▶ Ascolta"; };
+    const mark = i => { S.mushafLast={n, i}; Store.save(); };
+    const playFrom = async i => {
+      const my=++token; playing=true; btn(); Player.unlock(); $("#mfNote").textContent="👆 Tocca un'ayah per ascoltarla da lì in poi.";
+      for(let k=i; k<tj.length && my===token; k++){
+        hl(k); mark(k);
+        const r = await Player.play(ayahUrls(n, k+1, G+k+1), 1);
+        if(my!==token) return;
+        if(r!==true){ $("#mfNote").textContent = r==="blocked" ? "🔈 Tocca di nuovo ▶ per far partire l'audio." : "📶 L'audio di questo recitatore non risponde: provane un altro nelle impostazioni."; break; }
+      }
+      if(my===token){ playing=false; hl(-1); btn(); }
+    };
+    const stop = () => { token++; Player.stop(); playing=false; btn(); };
+    $("#mfPlay").onclick = () => { if(playing){ stop(); hl(-1); } else { const L=S.mushafLast; playFrom(L&&L.n===n&&cur<0?L.i:Math.max(cur,0)); } };
+    box.onclick = e => { const a=e.target.closest(".mf-a"); if(!a) return; const i=+a.dataset.i; if(playing&&cur===i){ stop(); return; } playFrom(i); };
+    const L=S.mushafLast; if(L&&L.n===n&&L.i>0){ const el=box.querySelector(`.mf-a[data-i="${L.i}"]`); if(el){ el.classList.add("cur"); setTimeout(()=>{ el.scrollIntoView({block:"center"}); setTimeout(()=>el.classList.remove("cur"),1800); },100); } }
+  },
+  async registrazioni(){
+    setHeader("Registrazioni", true);
+    app.innerHTML = `<div class="menu" style="margin:0 0 6px"><button class="mtile g-pink wide" onclick="location.hash='studio'"><span class="ic">🎙️</span><span><b>Registra una recitazione</b><br><small>Studio del Muqri': scegli la sura e registra con l'eco della moschea</small></span></button></div>
+      <div id="rgList"><div class="note">⏳ Carico le registrazioni…</div></div>`;
+    const suraOf = r => { if(r.sura) return r.sura; const q=[...QURAN].sort((a,b)=>b.tr.length-a.tr.length).find(q=>(r.title||"").startsWith(q.tr+" ")); return q?q.n:0; };
+    const fromOf = r => r.from || +(((r.title||"").match(/(\d+)-\d+$/)||[])[1]||0);
+    const render = async () => {
+      const all = await RecDB.all(); const L=$("#rgList"); if(!L) return;
+      if(!all.length){ L.innerHTML = `<div class="card center" style="padding:26px 16px"><div style="font-size:42px">🎙️</div><b>Nessuna registrazione ancora</b><div class="note" style="margin:8px 0 0">Registra una sura nello Studio del Muqri' e salvala con ⭐: la troverai qui, nella sua sura.</div></div>`; return; }
+      const groups={}; all.forEach(r=>{ const k=suraOf(r); (groups[k]=groups[k]||[]).push(r); });
+      const keys=Object.keys(groups).map(Number).sort((a,b)=>(a||999)-(b||999));
+      L.innerHTML = `<div class="progress-txt">${all.length} registrazion${all.length===1?"e":"i"} in ${keys.length} sur${keys.length===1?"a":"e"}</div>` + keys.map(k=>{
+        const x=k?SURAS114[k-1]:null, list=groups[k].sort((a,b)=>fromOf(a)-fromOf(b) || b.id-a.id);
+        return `<div class="rg-h"><span class="snum"><i>${k||"?"}</i></span><span>${x?esc(x[1]):"Altre"} <small style="color:var(--muted);font-weight:600">· ${list.length}</small></span>${x?`<span class="quran">${x[0]}</span>`:""}</div>` +
+          list.map(r=>`<div class="recitem card" style="padding:10px 12px;margin:0 0 6px"><span class="t">${r.from?`Ayat ${r.from}–${r.to}`:esc(r.title||"Recitazione")}${r.who?` · <b>${esc(r.who)}</b>`:""}<small>${esc(r.date||"")}${r.preset&&FX_PRESETS[r.preset]?" · "+FX_PRESETS[r.preset].label:""}</small></span>
+            <button data-a="play" data-id="${r.id}">▶</button><button data-a="share" data-id="${r.id}">📤</button><button data-a="del" data-id="${r.id}">🗑</button></div>`).join("");
+      }).join("");
+      L.onclick = async e => { const b=e.target.closest("button"); if(!b) return; const r=all.find(x=>x.id===+b.dataset.id); if(!r) return;
+        if(b.dataset.a==="play"){ Player.unlock(); Player.play([URL.createObjectURL(r.blob)]); }
+        if(b.dataset.a==="share"){ const nm=(r.title||"recitazione").replace(/[^\w-]+/g,"_")+".wav"; if(!(await shareBlob(r.blob,nm))) saveBlob(r.blob,nm); }
+        if(b.dataset.a==="del"){ if(b.dataset.sure){ await RecDB.del(r.id); render(); } else { b.dataset.sure=1; b.textContent="❓"; setTimeout(()=>{ if(b.isConnected){ b.textContent="🗑"; delete b.dataset.sure; } },2500); } }
+      };
+    };
+    render();
+  },
+  "corano-studio"(){
+    setHeader("Corano studio", true);
     app.innerHTML = `<div class="banner g-teal"><span class="ic">📖</span><span><b>Corano con Bayan</b><small>Scegli una sura: Bayan recita, tu ripeti!</small></span></div>${envNote()}
-      <div class="menu" style="margin:0 0 16px"><button class="mtile g-pink wide" onclick="location.hash='studio'"><span class="ic">🎙️</span><span><b>Studio del Muqri'</b><br><small>Registra la tua recitazione con l'eco della moschea</small></span></button></div>
       <div class="list">${QURAN.map(s=>{ const d=Object.keys(S.ayat[s.n]||{}).length, t=s.c;
         return `<button class="card row" onclick="location.hash='sura-${s.n}'"><span class="snum ${d>=t?"done":""}"><i>${s.n}</i></span>
           <span class="t"><b>${esc(s.tr)}</b><small>${esc(SURA_IT[s.n]||"")} · ${t} ayat</small><div class="bar"><i style="width:${Math.round(d/t*100)}%"></i></div></span>
@@ -4099,7 +4210,7 @@ const Views = {
     $("#sDown").onclick = async () => { const b=await getFx(); if(b) saveBlob(b, fname()); };
     $("#sShare").onclick = async () => { const b=await getFx(); if(!b) return; if(!(await shareBlob(b, fname()))) saveBlob(b, fname()); };
     $("#sKeep").onclick = async () => { const b=await getFx(); if(!b) return;
-      const ok = await RecDB.put({id:Date.now(), title:title(), date:new Date().toLocaleString("it-IT"), preset:st.preset, blob:b});
+      const ok = await RecDB.put({id:Date.now(), sura:st.sura, from:st.from, to:st.to, who:(S.name||"").trim(), title:title(), date:new Date().toLocaleString("it-IT"), preset:st.preset, blob:b});
       $("#stB").innerHTML = ok ? "Salvata nelle tue recitazioni ⭐" : "Non riesco a salvarla su questo telefono: usa 💾 Scarica.";
       if(ok){ addStars(2); renderList(); } };
     const renderList = async () => {
@@ -6098,10 +6209,11 @@ function route(){
   { const c=document.getElementById("cele"); if(c) c.remove(); document.querySelectorAll(".crop,.family").forEach(x=>x.remove()); if(fqCleanup){ fqCleanup(); fqCleanup=null; } if(typeof FQThink!=="undefined") FQThink.stop(); }
   const h = location.hash.slice(1) || "home";
   window.scrollTo(0,0);
-  const sec = h.startsWith("sura-")||h==="corano" ? "corano" : h.startsWith("hadith")||h==="ahadith" ? "ahadith" : (["giochi","alfabeto","ascolta","parole","memory","fq","ruota","ruota-gioco","ruota-voce","impiccato","impiccato-gioco","labirinto","labirinto-gioco"].includes(h) || h.startsWith("fq-")) ? "giochi" : h==="studio" ? "studio" : h==="home" ? "home" : "";
+  const sec = h.startsWith("sura-")||h.startsWith("mushaf")||["corano","corano-studio","registrazioni"].includes(h) ? "corano" : h.startsWith("hadith")||h==="ahadith" ? "ahadith" : (["giochi","alfabeto","ascolta","parole","memory","fq","ruota","ruota-gioco","ruota-voce","impiccato","impiccato-gioco","labirinto","labirinto-gioco"].includes(h) || h.startsWith("fq-")) ? "giochi" : h==="studio" ? "studio" : h==="home" ? "home" : "";
   document.querySelectorAll("#tabbar a").forEach(a=>a.classList.toggle("on", a.dataset.t===sec));
   if(h.startsWith("sura-")) return Views.sura(+h.slice(5));
   if(h.startsWith("hadith-")) return Views.hadith(+h.slice(7));
+  if(h.startsWith("mushaf-")) return Views.mushafRead(+h.slice(7));
   if(h.startsWith("fq-player-")) return Views.fqPlayer(h.slice(10));
   if(h.startsWith("fq-edit-")) return Views.fqEdit(h.slice(8));
   (Views[h] || Views.home)();

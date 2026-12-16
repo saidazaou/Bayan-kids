@@ -88,11 +88,11 @@ main{max-width:860px;margin:0 auto;padding:16px}
 .ayah .meta{color:var(--muted);font-weight:700;font-size:15px;display:flex;justify-content:space-between}
 .ayah .txt{font-size:34px;line-height:2.05;padding:10px 4px;word-spacing:4px}
 .ayah .txt.quran{font-size:var(--qs,38px);line-height:2.15;word-spacing:6px}
-.tjon .tj-g{color:#A3A8B0}.tjon .tj-m6{color:#A3001B}.tjon .tj-m45{color:#E0182D}.tjon .tj-m246{color:#F07F00}.tjon .tj-gh{color:#14A044}.tjon .tj-ik{color:#7DAA0E}.tjon .tj-iq{color:#8B3FD9}.tjon .tj-qa{color:#1E73E0}
-.mushaf{background:#FFFCF5;border:1px solid #EADFC6;border-radius:18px;padding:12px 14px 18px;font-size:var(--mfs,30px);line-height:2.3;text-align:justify;text-align-last:center;direction:rtl;word-spacing:3px}
+.tjon .tj-g{color:#A3A8B0}.tjon .tj-m6{color:#A3001B}.tjon .tj-m45{color:#E0217A}.tjon .tj-m246{color:#F28C00}.tjon .tj-gh{color:#16A34A}.tjon .tj-ik{color:#45B02B}.tjon .tj-iq{color:#8B3FD9}.tjon .tj-qa{color:#0EA5E9}.tjon .tj-tf{color:#1E3A8A}
+.mushaf{background:#FFFCF5;border:1px solid #EADFC6;border-radius:18px;padding:12px 14px 18px;font-size:var(--mfs,30px);line-height:2.3;text-align:justify;text-align-last:center;direction:rtl;word-spacing:0;color:#111}
 .mf-a{border-radius:10px;cursor:pointer;transition:background .2s;-webkit-tap-highlight-color:transparent}
 .mf-a.cur{background:#CCFBF1;box-shadow:0 0 0 3px #CCFBF1}
-.mf-n{color:#0D9488;font-size:.72em;white-space:nowrap;font-family:"Amiri Quran","Noto Naskh Arabic",serif}
+.mf-n{color:#2B2B2B;font-size:1em;white-space:nowrap;font-family:"Scheherazade New","Amiri Quran",serif;margin:0 2px}
 .mf-title{text-align:center;border:2px solid #E9C46A;border-radius:16px;padding:6px 10px 8px;margin:0 0 6px;background:linear-gradient(180deg,#FFF8E6,#FFFCF5)}
 .mf-title .quran{font-size:30px;color:#7A4E00;display:block;line-height:1.7}
 .mf-title small{color:var(--muted);font-weight:600;font-family:var(--font),system-ui,sans-serif;font-size:14px;display:block;line-height:1.4;direction:ltr}
@@ -723,12 +723,13 @@ function recSelectHtml(){ return RECGROUPS.map(([g,l])=>`<optgroup label="${l}">
 const TJ_CLS = ["g","g","g","","m246","m45","m45","m6","gh","gh","gh","ik","ik","iq","qa","g1","g1","g1"];
 const TJ_LEGEND = [
   ["m6","#A3001B","Madd lungo: 6 tempi",["ٱلضَّ","آ","لِّينَ"]],
-  ["m45","#E0182D","Madd: 4-5 tempi",["جَ","آ","ءَ"]],
-  ["m246","#F07F00","Madd a fine lettura: 2, 4 o 6 tempi",["ٱلرَّحِ","ي","مْ"]],
-  ["gh","#14A044","Ghunnah: suono nel naso (2 tempi)",["إِ","نَّ",""]],
-  ["ik","#7DAA0E","Ikhfāʾ: nūn nascosta con ghunnah",["مِ","ن","كُمْ"]],
+  ["m45","#E0217A","Madd: 4-5 tempi",["جَ","آ","ءَ"]],
+  ["m246","#F28C00","Madd a fine lettura: 2, 4 o 6 tempi",["ٱلرَّحِ","ي","مْ"]],
+  ["gh","#16A34A","Ghunnah: suono nel naso (2 tempi)",["إِ","نَّ",""]],
+  ["ik","#45B02B","Ikhfāʾ: nūn nascosta con ghunnah",["مِ","ن","كُمْ"]],
   ["iq","#8B3FD9","Iqlāb: la nūn diventa mīm",["مِ","نۢ"," بَعْدِ"]],
-  ["qa","#1E73E0","Qalqalah: lettera che \"rimbalza\"",["أَحَ","دْ",""]],
+  ["qa","#0EA5E9","Qalqalah: lettera che \"rimbalza\"",["أَحَ","دْ",""]],
+  ["tf","#1E3A8A","Lettera pesante (tafkhīm)",["","قَ","الَ"]],
   ["g","#A3A8B0","Lettera che non si pronuncia",["","ٱل","شَّمْسِ"]]
 ];
 const TJ = {};
@@ -739,10 +740,44 @@ async function loadTj(n){
   catch(e){ return null; }
   return TJ[n];
 }
+/* Tafkhīm (lettere pesanti): خ ص ض غ ط ق ظ sempre; rā' e lām di Allah secondo la vocale */
+const TJ_MARK=/[\u064B-\u065F\u0670\u06D6-\u06ED]/, TJ_HEAVY="خصضغطقظ";
+function tjVowelAfter(t,i){ let v="s"; for(let j=i+1;j<t.length&&TJ_MARK.test(t[j]);j++){ const c=t[j]; if("\u064E\u064F\u064B\u064C".includes(c)) return "h"; if("\u0650\u064D".includes(c)) return "l"; } return v; }
+function tjPrevVowel(t,i){ for(let j=i-1;j>=0;j--){ const c=t[j]; if("\u064E\u064F".includes(c)) return "h"; if("\u0650\u064B\u064C\u064D".includes(c)) return "l"; } return "h"; }
+function tjTafkhim(t, cls){
+  const isBase=c=>!!c && !TJ_MARK.test(c) && !/\s/.test(c);
+  const color=i=>{ if(cls[i]) return; cls[i]="tf"; for(let j=i+1;j<t.length&&TJ_MARK.test(t[j]);j++) if(!cls[j]) cls[j]="tf"; };
+  const prevBase=i=>{ for(let j=i-1;j>=0;j--) if(isBase(t[j])) return j; return -1; };
+  const nextBase=i=>{ for(let j=i+1;j<t.length;j++){ if(/\s/.test(t[j])) return -1; if(isBase(t[j])) return j; } return -1; };
+  let last=-1; for(let j=t.length-1;j>=0;j--) if(isBase(t[j])){ last=j; break; }
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(TJ_HEAVY.includes(c)){ color(i); continue; }
+    if(c==="ر"){
+      let v = i===last ? "s" : tjVowelAfter(t,i);
+      if(v==="s"){
+        const p=prevBase(i), pc=p>=0?t[p]:"";
+        if(pc==="ٱ") v="h";
+        else if(pc==="ي" && i===last && tjVowelAfter(t,p)==="s") v="l";
+        else { v=tjPrevVowel(t,i); if(v==="l"){ const nb=nextBase(i); if(nb>=0 && TJ_HEAVY.includes(t[nb])) v="h"; } }
+      }
+      if(v==="h") color(i);
+      continue;
+    }
+    if(c==="ل"){
+      const nb=nextBase(i), p=prevBase(i);
+      if(nb>=0 && t[nb]==="ه" && t.slice(i+1,nb).includes("\u0651") && p>=0 && t[p]==="ل" && tjVowelAfter(t,nb)!=="s"){
+        let v=tjVowelAfter(t,p); if(v==="s") v=tjPrevVowel(t,p);
+        if(v==="h") color(i);
+      }
+    }
+  }
+}
 function tjWords(d){
   if(!d) return null;
   const t=d[0], a=d[1], cls=new Array(t.length).fill("");
   for(let k=0;k<a.length;k+=3){ let c=TJ_CLS[a[k+2]]; if(!c) continue; let st=a[k], en=a[k+1]; if(c==="g1"){ c="g"; en=st+1; } for(let i=st;i<en&&i<t.length;i++) cls[i]=c; }
+  tjTafkhim(t, cls);
   const words=[]; let cur="", run="", rc="";
   const flush=()=>{ if(run){ cur += rc?`<span class="tj-${rc}">${esc(run)}</span>`:esc(run); run=""; } };
   for(let i=0;i<=t.length;i++){
@@ -757,7 +792,7 @@ const QFONTS = {semplice:{name:"Semplice (bambini)", f:'"Noto Naskh Arabic"'}, c
 const SURAS114 = [["الفاتحة","Al-Fatihah",7,1],["البقرة","Al-Baqarah",286,0],["آل عمران","Ali 'Imran",200,0],["النساء","An-Nisa",176,0],["المائدة","Al-Ma'idah",120,0],["الأنعام","Al-An'am",165,1],["الأعراف","Al-A'raf",206,1],["الأنفال","Al-Anfal",75,0],["التوبة","At-Tawbah",129,0],["يونس","Yunus",109,1],["هود","Hud",123,1],["يوسف","Yusuf",111,1],["الرعد","Ar-Ra'd",43,0],["ابراهيم","Ibrahim",52,1],["الحجر","Al-Hijr",99,1],["النحل","An-Nahl",128,1],["الإسراء","Al-Isra",111,1],["الكهف","Al-Kahf",110,1],["مريم","Maryam",98,1],["طه","Taha",135,1],["الأنبياء","Al-Anbya",112,1],["الحج","Al-Hajj",78,0],["المؤمنون","Al-Mu'minun",118,1],["النور","An-Nur",64,0],["الفرقان","Al-Furqan",77,1],["الشعراء","Ash-Shu'ara",227,1],["النمل","An-Naml",93,1],["القصص","Al-Qasas",88,1],["العنكبوت","Al-'Ankabut",69,1],["الروم","Ar-Rum",60,1],["لقمان","Luqman",34,1],["السجدة","As-Sajdah",30,1],["الأحزاب","Al-Ahzab",73,0],["سبإ","Saba",54,1],["فاطر","Fatir",45,1],["يس","Ya-Sin",83,1],["الصافات","As-Saffat",182,1],["ص","Sad",88,1],["الزمر","Az-Zumar",75,1],["غافر","Ghafir",85,1],["فصلت","Fussilat",54,1],["الشورى","Ash-Shuraa",53,1],["الزخرف","Az-Zukhruf",89,1],["الدخان","Ad-Dukhan",59,1],["الجاثية","Al-Jathiyah",37,1],["الأحقاف","Al-Ahqaf",35,1],["محمد","Muhammad",38,0],["الفتح","Al-Fath",29,0],["الحجرات","Al-Hujurat",18,0],["ق","Qaf",45,1],["الذاريات","Adh-Dhariyat",60,1],["الطور","At-Tur",49,1],["النجم","An-Najm",62,1],["القمر","Al-Qamar",55,1],["الرحمن","Ar-Rahman",78,0],["الواقعة","Al-Waqi'ah",96,1],["الحديد","Al-Hadid",29,0],["المجادلة","Al-Mujadila",22,0],["الحشر","Al-Hashr",24,0],["الممتحنة","Al-Mumtahanah",13,0],["الصف","As-Saf",14,0],["الجمعة","Al-Jumu'ah",11,0],["المنافقون","Al-Munafiqun",11,0],["التغابن","At-Taghabun",18,0],["الطلاق","At-Talaq",12,0],["التحريم","At-Tahrim",12,0],["الملك","Al-Mulk",30,1],["القلم","Al-Qalam",52,1],["الحاقة","Al-Haqqah",52,1],["المعارج","Al-Ma'arij",44,1],["نوح","Nuh",28,1],["الجن","Al-Jinn",28,1],["المزمل","Al-Muzzammil",20,1],["المدثر","Al-Muddaththir",56,1],["القيامة","Al-Qiyamah",40,1],["الانسان","Al-Insan",31,0],["المرسلات","Al-Mursalat",50,1],["النبإ","An-Naba",40,1],["النازعات","An-Nazi'at",46,1],["عبس","'Abasa",42,1],["التكوير","At-Takwir",29,1],["الإنفطار","Al-Infitar",19,1],["المطففين","Al-Mutaffifin",36,1],["الإنشقاق","Al-Inshiqaq",25,1],["البروج","Al-Buruj",22,1],["الطارق","At-Tariq",17,1],["الأعلى","Al-A'la",19,1],["الغاشية","Al-Ghashiyah",26,1],["الفجر","Al-Fajr",30,1],["البلد","Al-Balad",20,1],["الشمس","Ash-Shams",15,1],["الليل","Al-Layl",21,1],["الضحى","Ad-Duhaa",11,1],["الشرح","Ash-Sharh",8,1],["التين","At-Tin",8,1],["العلق","Al-'Alaq",19,1],["القدر","Al-Qadr",5,1],["البينة","Al-Bayyinah",8,0],["الزلزلة","Az-Zalzalah",8,0],["العاديات","Al-'Adiyat",11,1],["القارعة","Al-Qari'ah",11,1],["التكاثر","At-Takathur",8,1],["العصر","Al-'Asr",3,1],["الهمزة","Al-Humazah",9,1],["الفيل","Al-Fil",5,1],["قريش","Quraysh",4,1],["الماعون","Al-Ma'un",7,1],["الكوثر","Al-Kawthar",3,1],["الكافرون","Al-Kafirun",6,1],["النصر","An-Nasr",3,0],["المسد","Al-Masad",5,1],["الإخلاص","Al-Ikhlas",4,1],["الفلق","Al-Falaq",5,1],["الناس","An-Nas",6,1]]; // [nome arabo, traslitterazione, ayat, meccana]
 const GSTART = (()=>{ const g=[0,0]; for(let i=0;i<114;i++) g.push(g[i+1]+SURAS114[i][2]); return g; })(); // GSTART[n] = ayat prima della sura n
 const arNum = n => String(n).replace(/\d/g, d=>"٠١٢٣٤٥٦٧٨٩"[d]);
-function applyQFont(){ const st=S.set, f=QFONTS[st.qfont]||QFONTS.semplice; document.documentElement.style.setProperty("--qf", f.f); document.documentElement.style.setProperty("--qs", (st.qsize||38)+"px"); document.documentElement.style.setProperty("--mfs", (st.mfSize||30)+"px"); }
+function applyQFont(){ const st=S.set, f=QFONTS[st.qfont]||QFONTS.semplice; document.documentElement.style.setProperty("--qf", f.f); document.documentElement.style.setProperty("--qs", (st.qsize||38)+"px"); document.documentElement.style.setProperty("--mfs", (st.mfSize||28)+"px"); }
 // soglia di punteggio + quante parole sbagliate/mancanti si tollerano (ogni N parole)
 const SEVERITY = {facile:{min:.6, per:5}, normale:{min:.78, per:10}, rigoroso:{min:.9, per:0}};
 
@@ -3157,7 +3192,7 @@ const FQSound = {
     let t=c.currentTime; notes.forEach(([f,d,type])=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type||"sine"; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02); t+=d*.85; }); }catch(e){} },
   ok(){ this.beep([[660,.14],[880,.14],[1175,.28]]); }, ko(){ this.beep([[220,.25,"square"],[165,.4,"square"]]); }, tick(){ this.beep([[1000,.05,"triangle"]]); }
 };
-const APP_VERSION = "6.6";
+const APP_VERSION = "6.7";
 function FQS(){ S.set.fq = Object.assign({sound:true, music:false, think:true, n:20, timer:"auto", read:"auto", exclude:[], pin:null}, S.set.fq||{}); return S.set.fq; }
 FQ.custom = null; FQ.unlocked = false;
 FQ.loadCustom = async function(force){ if(this.custom && !force) return; const list = await this.all("fq_questions"); this.custom = {}; list.forEach(q=>{ this.custom[q.id]=q; }); this._merged=null; };
@@ -3526,7 +3561,7 @@ const Views = {
     if(!tj){ box.lastElementChild.innerHTML="📶 Serve internet la prima volta per scaricare questa sura."; return; }
     box.lastElementChild.remove();
     box.insertAdjacentHTML("beforeend", (basm?`<div class="mf-basm">${tjWords(basm[0]).join(" ")}</div>`:"") +
-      tj.map((d,i)=>`<span class="mf-a" data-i="${i}">${(tjWords(d)||[]).join(" ")}&nbsp;<span class="mf-n">﴿${arNum(i+1)}﴾</span></span>`).join(" "));
+      tj.map((d,i)=>`<span class="mf-a" data-i="${i}">${(tjWords(d)||[]).join(" ")}&nbsp;<span class="mf-n">\u06DD${arNum(i+1)}</span></span>`).join(" "));
     const sync = () => {
       box.classList.toggle("tjon", st.tajweed!==false); $("#mfTj").checked = st.tajweed!==false;
       $("#mfLeg").innerHTML = st.tajweed!==false ? tjLegendHtml() : "";
@@ -3537,7 +3572,7 @@ const Views = {
     $("#mfTj").onchange = e => { st.tajweed=e.target.checked; Store.save(); sync(); };
     $("#mfF").onclick = e => { const v=e.target.closest("[data-v]"); if(v){ st.qfont=v.dataset.v; Store.save(); applyQFont(); sync(); } };
     $("#mfRec").onchange = e => { st.rec=e.target.value; Store.save(); if(playing) playFrom(cur<0?0:cur); };
-    const size = d => { st.mfSize=Math.max(22,Math.min(52,(st.mfSize||30)+d)); Store.save(); applyQFont(); };
+    const size = d => { st.mfSize=Math.max(20,Math.min(52,(st.mfSize||28)+d)); Store.save(); applyQFont(); };
     $("#mfMinus").onclick = () => size(-4); $("#mfPlus").onclick = () => size(4);
     let token=0, playing=false, cur=-1;
     const hl = k => { cur=k; box.querySelectorAll(".mf-a.cur").forEach(x=>x.classList.remove("cur")); if(k<0) return; const el=box.querySelector(`.mf-a[data-i="${k}"]`); if(el){ el.classList.add("cur"); el.scrollIntoView({block:"center", behavior:"smooth"}); } };

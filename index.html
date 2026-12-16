@@ -474,6 +474,9 @@ main{padding:16px 16px 20px}
 .btn[disabled]{opacity:.4}
 .chip{background:#fff;border:1px solid #D5DBE3;font-weight:600;font-size:14.5px;padding:7px 13px;color:#334155}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.stbar{background:#fff;border:1px solid #E3E8EE;border-radius:16px;padding:10px 12px;margin:0 0 12px}
+.stbar .stlab{display:block;font-weight:800;font-size:14px;color:var(--muted);margin:0 0 6px}
+.stav{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;flex:none}
 input.name,select,.ru-in input{border:1px solid #D5DBE3!important;border-radius:12px!important;font-family:var(--font)}
 input.name:focus,select:focus,.ru-in input:focus{outline:none;border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(13,148,136,.18)}
 .switch input{accent-color:var(--brand)}
@@ -779,6 +782,32 @@ const Store = (()=>{
 })();
 const S = Store.d;
 applyQFont();
+/* ---- Alunni: ogni alunno ha i suoi progressi del Corano (S.ayat / S.studied puntano all'alunno attivo) ---- */
+const ST_COLORS=["#0D9488","#7C3AED","#E08A00","#E11D48","#2563EB","#16A34A","#DB2777","#0891B2"];
+function initStudents(){
+  if(!Array.isArray(S.students) || !S.students.length){
+    const id="s"+Date.now().toString(36);
+    S.students=[{id, name:(S.name||"").trim()||"Alunno 1"}]; S.cur=id;
+    S.ayatBy={[id]:S.ayat||{}}; S.studiedBy={[id]:S.studied||{}};
+  }
+  S.ayatBy=S.ayatBy||{}; S.studiedBy=S.studiedBy||{};
+  if(!S.students.find(x=>x.id===S.cur)) S.cur=S.students[0].id;
+  S.ayatBy[S.cur]=S.ayat||S.ayatBy[S.cur]||{}; S.studiedBy[S.cur]=S.studied||S.studiedBy[S.cur]||{};
+  S.ayat=S.ayatBy[S.cur]; S.studied=S.studiedBy[S.cur];
+  Store.save();
+}
+initStudents();
+const curStudent = () => S.students.find(x=>x.id===S.cur) || S.students[0];
+const stColor = st => ST_COLORS[Math.max(0,S.students.indexOf(st))%ST_COLORS.length];
+function switchStudent(id){
+  const st=S.students.find(x=>x.id===id); if(!st) return;
+  S.cur=id; S.ayat=S.ayatBy[id]=S.ayatBy[id]||{}; S.studied=S.studiedBy[id]=S.studiedBy[id]||{}; S.name=st.name; Store.save();
+}
+function studentBar(label){
+  const cur=curStudent();
+  return `<div class="stbar"><span class="stlab">${label||"👤 Chi studia?"}</span><div class="chips">${S.students.map(st=>`<button class="chip stchip ${st.id===cur.id?"on":""}" data-stid="${st.id}" style="${st.id===cur.id?`background:${stColor(st)};border-color:${stColor(st)}`:""}">${esc(st.name)}</button>`).join("")}<button class="chip" onclick="location.hash='alunni'">➕ Alunni</button></div></div>`;
+}
+document.addEventListener("click", e => { const c=e.target.closest("[data-stid]"); if(!c || c.classList.contains("on")) return; switchStudent(c.dataset.stid); route(); });
 function addStars(n){
   S.stars += n; Store.save();
   const el = document.getElementById("stars"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
@@ -3128,7 +3157,7 @@ const FQSound = {
     let t=c.currentTime; notes.forEach(([f,d,type])=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type||"sine"; o.frequency.value=f; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.25,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02); t+=d*.85; }); }catch(e){} },
   ok(){ this.beep([[660,.14],[880,.14],[1175,.28]]); }, ko(){ this.beep([[220,.25,"square"],[165,.4,"square"]]); }, tick(){ this.beep([[1000,.05,"triangle"]]); }
 };
-const APP_VERSION = "6.5";
+const APP_VERSION = "6.6";
 function FQS(){ S.set.fq = Object.assign({sound:true, music:false, think:true, n:20, timer:"auto", read:"auto", exclude:[], pin:null}, S.set.fq||{}); return S.set.fq; }
 FQ.custom = null; FQ.unlocked = false;
 FQ.loadCustom = async function(force){ if(this.custom && !force) return; const list = await this.all("fq_questions"); this.custom = {}; list.forEach(q=>{ this.custom[q.id]=q; }); this._merged=null; };
@@ -3257,7 +3286,7 @@ let fqCleanup = null;
 const app = $("#app");
 let currentLesson = null;
 function setHeader(title, back){ $("#title").textContent=title; $("#back").classList.toggle("show", !!back); }
-$("#back").onclick = () => { const h=location.hash.slice(1); if(h==="prova-mic"||h==="voce"){ history.back(); return; } if(h==="studio"){ location.hash="registrazioni"; return; } if(h==="corano-studio"||h==="mushaf"||h==="registrazioni"||h==="sure-studiate"){ location.hash="corano"; return; } if(h==="aggiungi-sure"){ location.hash="sure-studiate"; return; } if(h.startsWith("mushaf-")){ location.hash="mushaf"; return; } if(h==="fq"||h==="ruota"||h==="impiccato"){ location.hash="giochi"; return; } if(h==="impiccato-gioco"){ location.hash="impiccato"; return; } if(h==="labirinto"){ location.hash="giochi"; return; } if(h==="labirinto-gioco"){ location.hash="labirinto"; return; } if(h==="ruota-gioco"||h==="ruota-voce"){ location.hash="ruota"; return; } if(h.startsWith("fq-player-")){ location.hash="fq-giocatori"; return; } if(h.startsWith("fq-edit-")){ location.hash="fq-gestione"; return; } if(h.startsWith("fq-")){ location.hash="fq"; return; } location.hash = h.startsWith("sura-")?"corano-studio": h.startsWith("hadith-")?"ahadith": ["alfabeto","ascolta","parole","memory"].includes(h)?"giochi":"home"; };
+$("#back").onclick = () => { const h=location.hash.slice(1); if(h==="prova-mic"||h==="voce"){ history.back(); return; } if(h==="studio"){ location.hash="registrazioni"; return; } if(h==="corano-studio"||h==="mushaf"||h==="registrazioni"||h==="sure-studiate"){ location.hash="corano"; return; } if(h==="aggiungi-sure"){ location.hash="sure-studiate"; return; } if(h==="alunni"){ history.back(); return; } if(h.startsWith("mushaf-")){ location.hash="mushaf"; return; } if(h==="fq"||h==="ruota"||h==="impiccato"){ location.hash="giochi"; return; } if(h==="impiccato-gioco"){ location.hash="impiccato"; return; } if(h==="labirinto"){ location.hash="giochi"; return; } if(h==="labirinto-gioco"){ location.hash="labirinto"; return; } if(h==="ruota-gioco"||h==="ruota-voce"){ location.hash="ruota"; return; } if(h.startsWith("fq-player-")){ location.hash="fq-giocatori"; return; } if(h.startsWith("fq-edit-")){ location.hash="fq-gestione"; return; } if(h.startsWith("fq-")){ location.hash="fq"; return; } location.hash = h.startsWith("sura-")?"corano-studio": h.startsWith("hadith-")?"ahadith": ["alfabeto","ascolta","parole","memory"].includes(h)?"giochi":"home"; };
 
 /*UI-ICONS*/
 /* ================= ICONE (stile lineare uniforme) ================= */
@@ -3320,10 +3349,10 @@ function iconize(root){
 }
 let _icq=0; new MutationObserver(()=>{ if(_icq) return; _icq=requestAnimationFrame(()=>{ _icq=0; iconize(document.body); }); }).observe(document.body, {childList:true, subtree:true});
 /*UI-ICONS-END*/
-function studiedStats(){
+function studiedStats(AY, SD){ AY=AY||S.ayat; SD=SD||S.studied||{};
   const done=[], prog=[]; let ayat=0;
-  SURAS114.forEach((m,i)=>{ const n=i+1, Q=QURAN.find(x=>x.n===n), q={n, tr:Q?Q.tr:m[1], name:m[0], c:m[2], app:!!Q}; const d=Object.keys(S.ayat[n]||{}).length; if(!d) return; ayat+=Math.min(d,q.c); (d>=q.c?done:prog).push({q, d}); });
-  const sd=S.studied||{}, t=x=>(sd[x.q.n]||{}).last||0;
+  SURAS114.forEach((m,i)=>{ const n=i+1, Q=QURAN.find(x=>x.n===n), q={n, tr:Q?Q.tr:m[1], name:m[0], c:m[2], app:!!Q}; const d=Object.keys(AY[n]||{}).length; if(!d) return; ayat+=Math.min(d,q.c); (d>=q.c?done:prog).push({q, d}); });
+  const sd=SD, t=x=>(sd[x.q.n]||{}).last||0;
   done.sort((a,b)=>t(b)-t(a)||a.q.n-b.q.n); prog.sort((a,b)=>t(b)-t(a)||b.d/b.q.c-a.d/a.q.c);
   return {done, prog, ayat};
 }
@@ -3457,7 +3486,7 @@ const Views = {
   corano(){
     setHeader("Corano", true);
     const L=S.mushafLast, m=L&&SURAS114[L.n-1];
-    app.innerHTML = `<div class="menu">
+    app.innerHTML = `${studentBar()}<div class="menu">
         <button class="mtile g-teal wide" onclick="location.hash='corano-studio'"><span class="ic">🎓</span><span><b>Corano studio</b><br><small>Bayan recita, tu ripeti: impara sura per sura</small></span></button>
         <button class="mtile g-orange wide" onclick="location.hash='mushaf'"><span class="ic">📖</span><span><b>Mushaf da leggere</b><br><small>Tutte le 114 sure, con i colori del tajwīd</small></span></button>
         <button class="mtile g-green wide" onclick="location.hash='sure-studiate'"><span class="ic">✅</span><span><b>Sure studiate</b><br><small>${(()=>{ const r=studiedStats(); return r.done.length||r.prog.length ? `${r.done.length} completat${r.done.length===1?"a":"e"} · ${r.prog.length} in corso` : "Qui vedi le sure che hai imparato"; })()}</small></span></button>
@@ -3530,7 +3559,7 @@ const Views = {
     const L=S.mushafLast; if(L&&L.n===n&&L.i>0){ const el=box.querySelector(`.mf-a[data-i="${L.i}"]`); if(el){ el.classList.add("cur"); setTimeout(()=>{ el.scrollIntoView({block:"center"}); setTimeout(()=>el.classList.remove("cur"),1800); },100); } }
   },
   "sure-studiate"(){
-    setHeader("Sure studiate", true);
+    setHeader("Sure studiate di "+curStudent().name, true);
     const r=studiedStats(), sd=S.studied||{};
     const fmt = ts => ts ? new Date(ts).toLocaleDateString("it-IT",{day:"numeric",month:"long",year:"numeric"}) : "";
     const row = ({q,d}, done) => { const x=sd[q.n]||{};
@@ -3551,12 +3580,44 @@ const Views = {
         ${r.done.length?`<div class="rg-h">🏆 Completate</div>`+r.done.map(x=>row(x,true)).join(""):""}
         ${r.prog.length?`<div class="rg-h">📚 In corso</div>`+r.prog.map(x=>row(x,false)).join(""):""}
         <div class="note">Le sure studiate sono salvate su questo telefono.</div>`;
-    if(r.done.length||r.prog.length) app.insertAdjacentHTML("afterbegin", `<button class="btn green" style="width:100%;margin:0 0 12px" onclick="location.hash='aggiungi-sure'">➕ Segna le sure già studiate</button>`);
+    app.insertAdjacentHTML("afterbegin", studentBar("👤 Sure studiate da:") + (r.done.length||r.prog.length ? `<button class="btn green" style="width:100%;margin:0 0 12px" onclick="location.hash='aggiungi-sure'">➕ Segna le sure già studiate da ${esc(curStudent().name)}</button>` : "") + (S.students.length>1?`<button class="btn sec" style="width:100%;margin:0 0 12px" onclick="location.hash='alunni'">📊 Confronta tutti gli alunni</button>`:""));
+  },
+  alunni(){
+    setHeader("Alunni", true);
+    let edit=null;
+    const draw = () => {
+      app.innerHTML = `<div class="note" style="margin-top:0">Ogni alunno ha le sue sure studiate. Tocca <b>Studia</b> per scegliere chi usa l'app adesso: le lezioni e le sure segnate andranno a lui.</div>
+        ${S.students.map(st=>{ const r=studiedStats(S.ayatBy[st.id]||{}, S.studiedBy[st.id]||{}), on=st.id===S.cur;
+          return `<div class="card" style="padding:12px 14px;margin:0 0 10px;${on?`border:2px solid ${stColor(st)}`:""}" data-id="${st.id}">
+            <div style="display:flex;align-items:center;gap:12px"><span class="stav" style="background:${stColor(st)}">${esc((st.name||"?").trim().charAt(0).toUpperCase())}</span>
+              <span class="t" style="flex:1;min-width:0">${edit===st.id?`<input data-a="nm" value="${esc(st.name)}" maxlength="30" style="width:100%;font-size:17px;padding:8px 10px;border-radius:10px;border:1px solid #CBD5E1">`:`<b style="font-size:18px">${esc(st.name)}</b>`}
+                <small style="display:block;color:var(--muted)">🏆 ${r.done.length} completat${r.done.length===1?"a":"e"} · 📚 ${r.prog.length} in corso · ${r.ayat} ayat</small></span></div>
+            ${r.done.length?`<div class="quran" style="direction:rtl;font-size:19px;line-height:1.9;margin-top:8px;color:#7A4E00">${r.done.map(x=>x.q.name).join(" · ")}</div>`:""}
+            <div style="display:flex;gap:8px;margin-top:10px">
+              ${edit===st.id?`<button class="btn green" style="flex:1" data-a="save">💾 Salva nome</button>`:`<button class="btn ${on?"green":"sec"}" style="flex:1" data-a="use">${on?"✓ Sta studiando":"Studia"}</button><button class="btn sec" style="flex:1" data-a="see">📖 Sure</button><button class="btn sec sq" data-a="ren" aria-label="Cambia nome">✎</button>${S.students.length>1?`<button class="btn sec sq" data-a="del" aria-label="Elimina">🗑</button>`:""}`}
+            </div></div>`; }).join("")}
+        <div class="card" style="padding:12px 14px"><label style="font-weight:800">➕ Nuovo alunno</label>
+          <div class="namebox mt"><input class="name" id="stNew" placeholder="Nome dell'alunno" maxlength="30"><button class="btn" id="stAdd">Aggiungi</button></div></div>`;
+      $("#stAdd").onclick = () => { const v=$("#stNew").value.trim(); if(!v) return $("#stNew").focus();
+        const id="s"+Date.now().toString(36); S.students.push({id, name:v}); S.ayatBy[id]={}; S.studiedBy[id]={}; switchStudent(id); draw(); };
+      $("#stNew").onkeydown = e => { if(e.key==="Enter") $("#stAdd").click(); };
+      const ni=app.querySelector("[data-a=nm]"); if(ni){ ni.focus(); ni.onkeydown = e => { if(e.key==="Enter") ni.closest(".card").querySelector("[data-a=save]").click(); }; }
+    };
+    app.onclick = e => { const b=e.target.closest("button[data-a]"); if(!b) return; const id=b.closest("[data-id]").dataset.id, st=S.students.find(x=>x.id===id); if(!st) return;
+      const a=b.dataset.a;
+      if(a==="use"){ switchStudent(id); draw(); }
+      if(a==="see"){ switchStudent(id); location.hash="sure-studiate"; }
+      if(a==="ren"){ edit=id; draw(); }
+      if(a==="save"){ const v=b.closest(".card").querySelector("[data-a=nm]").value.trim(); if(v){ st.name=v; if(id===S.cur) S.name=v; Store.save(); } edit=null; draw(); }
+      if(a==="del"){ if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="❓"; b.title="Tocca ancora per eliminare"; setTimeout(()=>{ if(b.isConnected){ b.textContent="🗑"; delete b.dataset.sure; } },2500); return; }
+        S.students=S.students.filter(x=>x.id!==id); delete S.ayatBy[id]; delete S.studiedBy[id]; if(S.cur===id) switchStudent(S.students[0].id); else Store.save(); draw(); }
+    };
+    draw();
   },
   "aggiungi-sure"(){
     setHeader("Segna sure studiate", true);
     S.studied=S.studied||{};
-    app.innerHTML = `<div class="note" style="margin-top:0">Segna le sure che sapete già: tocca <b>✓ Tutta</b> se è imparata tutta, oppure <b>Parte</b> per scegliere fino a quale ayah.</div>
+    app.innerHTML = `${studentBar("👤 Sto segnando le sure di:")}<div class="note" style="margin-top:0">Segna le sure che sapete già: tocca <b>✓ Tutta</b> se è imparata tutta, oppure <b>Parte</b> per scegliere fino a quale ayah.</div>
       <input id="asQ" placeholder="🔎 Cerca una sura (nome o numero)" style="width:100%;margin:0 0 12px;font-size:17px;padding:12px 14px;border-radius:14px;border:1px solid #DDE3EA">
       <div id="asL"></div>
       <button class="btn green big" style="width:100%;position:sticky;bottom:8px;margin-top:10px" onclick="location.hash='sure-studiate'">✅ Fatto</button>`;
@@ -3610,7 +3671,7 @@ const Views = {
   },
   "corano-studio"(){
     setHeader("Corano studio", true);
-    app.innerHTML = `<div class="banner g-teal"><span class="ic">📖</span><span><b>Corano con Bayan</b><small>Scegli una sura: Bayan recita, tu ripeti!</small></span></div>${envNote()}
+    app.innerHTML = `${studentBar()}<div class="banner g-teal"><span class="ic">📖</span><span><b>Corano con Bayan</b><small>Scegli una sura: Bayan recita, tu ripeti!</small></span></div>${envNote()}
       <div class="list">${QURAN.map(s=>{ const d=Object.keys(S.ayat[s.n]||{}).length, t=s.c;
         return `<button class="card row" onclick="location.hash='sura-${s.n}'"><span class="snum ${d>=t?"done":""}"><i>${s.n}</i></span>
           <span class="t"><b>${esc(s.tr)}</b><small>${esc(SURA_IT[s.n]||"")} · ${t} ayat</small><div class="bar"><i style="width:${Math.round(d/t*100)}%"></i></div></span>
@@ -4272,7 +4333,7 @@ const Views = {
     $("#sDown").onclick = async () => { const b=await getFx(); if(b) saveBlob(b, fname()); };
     $("#sShare").onclick = async () => { const b=await getFx(); if(!b) return; if(!(await shareBlob(b, fname()))) saveBlob(b, fname()); };
     $("#sKeep").onclick = async () => { const b=await getFx(); if(!b) return;
-      const ok = await RecDB.put({id:Date.now(), sura:st.sura, from:st.from, to:st.to, who:(S.name||"").trim(), title:title(), date:new Date().toLocaleString("it-IT"), preset:st.preset, blob:b});
+      const ok = await RecDB.put({id:Date.now(), sura:st.sura, from:st.from, to:st.to, who:curStudent().name, title:title(), date:new Date().toLocaleString("it-IT"), preset:st.preset, blob:b});
       $("#stB").innerHTML = ok ? "Salvata nelle tue recitazioni ⭐" : "Non riesco a salvarla su questo telefono: usa 💾 Scarica.";
       if(ok){ addStars(2); renderList(); } };
     const renderList = async () => {
@@ -6271,7 +6332,7 @@ function route(){
   { const c=document.getElementById("cele"); if(c) c.remove(); document.querySelectorAll(".crop,.family").forEach(x=>x.remove()); if(fqCleanup){ fqCleanup(); fqCleanup=null; } if(typeof FQThink!=="undefined") FQThink.stop(); }
   const h = location.hash.slice(1) || "home";
   window.scrollTo(0,0);
-  const sec = h.startsWith("sura-")||h.startsWith("mushaf")||["corano","corano-studio","registrazioni","sure-studiate","aggiungi-sure"].includes(h) ? "corano" : h.startsWith("hadith")||h==="ahadith" ? "ahadith" : (["giochi","alfabeto","ascolta","parole","memory","fq","ruota","ruota-gioco","ruota-voce","impiccato","impiccato-gioco","labirinto","labirinto-gioco"].includes(h) || h.startsWith("fq-")) ? "giochi" : h==="studio" ? "studio" : h==="home" ? "home" : "";
+  const sec = h.startsWith("sura-")||h.startsWith("mushaf")||["corano","corano-studio","registrazioni","sure-studiate","aggiungi-sure","alunni"].includes(h) ? "corano" : h.startsWith("hadith")||h==="ahadith" ? "ahadith" : (["giochi","alfabeto","ascolta","parole","memory","fq","ruota","ruota-gioco","ruota-voce","impiccato","impiccato-gioco","labirinto","labirinto-gioco"].includes(h) || h.startsWith("fq-")) ? "giochi" : h==="studio" ? "studio" : h==="home" ? "home" : "";
   document.querySelectorAll("#tabbar a").forEach(a=>a.classList.toggle("on", a.dataset.t===sec));
   if(h.startsWith("sura-")) return Views.sura(+h.slice(5));
   if(h.startsWith("hadith-")) return Views.hadith(+h.slice(7));
